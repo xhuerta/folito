@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">
+<description><title-info><book-title>Loose</book-title></title-info></description>
+<body><p>A paragraph outside any section.</p><section><p>Untitled section.</p><section><title><p>Inner</p></title><p>Inner text.</p></section></section></body><body name="notes"><title><p>Comments</p></title><section id="c1"><p>An unreferenced comment.</p></section></body>
+
+</FictionBook>

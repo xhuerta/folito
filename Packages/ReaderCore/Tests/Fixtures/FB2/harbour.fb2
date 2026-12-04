@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">
+<description>
+ <title-info>
+  <genre>adventure</genre>
+  <author><first-name>Ada</first-name><middle-name>Lovelace</middle-name><last-name>Example</last-name></author>
+  <author><nickname>Quill</nickname></author>
+  <book-title>The Harbour Keeper</book-title>
+  <annotation><p>A keeper and a <emphasis>lighthouse</emphasis>.</p><p>Second paragraph.</p></annotation>
+  <date value="2019-05-01">2019</date>
+  <coverpage><image l:href="#cover.png"/></coverpage>
+  <lang>en</lang>
+  <translator><first-name>Tom</first-name><last-name>Turner</last-name></translator>
+  <sequence name="Harbour Tales" number="2"/>
+ </title-info>
+ <document-info><author><nickname>maker</nickname></author><id>harbour-keeper-1</id><version>1.0</version></document-info>
+ <publish-info><publisher>Example Press</publisher><year>2020</year><isbn>978-0-306-40615-7</isbn></publish-info>
+</description>
+<body>
+ <image l:href="#cover.png"/>
+ <title><p>The Harbour Keeper</p><p>A Tale</p></title>
+ <epigraph><p>The sea remembers.</p><text-author>Old Saying</text-author></epigraph>
+ <section>
+  <title><p>Part One</p><p>Arrival</p></title>
+  <section>
+   <title><p>Chapter 1</p></title>
+   <p>The harbour was <emphasis>quiet</emphasis> and <strong>cold</strong>.<a l:href="#n1" type="note">[1]</a></p>
+   <empty-line/>
+   <p>The keeper lit the lamp<a l:href="#n2" type="note">2</a> at dusk.</p>
+   <image l:href="#map.png" alt="A map of the harbour"/>
+   <subtitle>* * *</subtitle>
+   <cite><p>Keep the light burning.</p><text-author>The Log</text-author></cite>
+  </section>
+  <section>
+   <title><p>Chapter 2</p></title>
+   <poem>
+    <title><p>Night Song</p></title>
+    <stanza><v>The waves come in,</v><v>the waves go out,</v></stanza>
+    <stanza><v>and the light <emphasis>turns</emphasis> about.</v></stanza>
+    <text-author>The Keeper</text-author>
+   </poem>
+   <section>
+    <title><p>The Storm</p></title>
+    <p>Rain fell all night.<a l:href="#n1" type="note">[1]</a></p>
+    <image l:href="#rule.png"/>
+   </section>
+  </section>
+ </section>
+ <section>
+  <title><p>Part Two</p></title>
+  <p>Morning came.</p>
+ </section>
+</body>
+<body name="notes">
+ <title><p>Notes</p></title>
+ <section id="n1"><title><p>1</p></title><p>A harbour is a sheltered place for ships.</p></section>
+ <section id="n2"><title><p>2</p></title><p>An oil lamp.</p><p>It burned whale oil.</p></section>
+</body>
+<binary id="cover.png" content-type="image/png">
+iVBORw0KGgoAAAANSUhEUgAAAHgAAAC0CAIAAADQLH9KAAAA/UlEQVR42u3QQQ0AAAgEoItiFKMZ
+3Rb6YSMBqR4ORIFo0YgWLdqCaNGIFi3agmjRiBYtGtGiES1aNKJFI1q0aESLRrRo0YgWjWjRohEt
+GtGiRSNaNKJFi0a0aESLFo1o0YgWLRrRohEtWjSiRSNatGhEi0a0aNGIFo1o0aIRLRrRokUjWjSi
+RYtGtGhEixaNaNGIFi0a0aIRLVo0okUjWrRoRItGtGjRiBaNaNGiES0a0aJFI1o0okWLRrRoRIsW
+jWjRiBYtGtGiES1aNKJFI1q0aESLRrRo0YgWjWjRohEtGtGiRSNaNKJFi0a0aESLFo1o0YgWLRrR
+ohH9YwFDmthIIUcWrgAAAABJRU5ErkJggg==
+</binary>
+<binary id="map.png" content-type="image/jpeg">
+iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAQ0lEQVR42u3PQQkAAAgEsItiNKMY
+3Qp+hcEKLNP1WgQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQErhZeDwC12KwIiAAA
+AABJRU5ErkJggg==
+</binary>
+<binary id="rule.png" content-type="image/png">
+iVBORw0KGgoAAAANSUhEUgAAAMgAAAAECAIAAABEEOcGAAAAGUlEQVR42u3BMQEAAADCoPVPbQlP
+oAAAeBsJZAABp6M30QAAAABJRU5ErkJggg==
+</binary>
+</FictionBook>

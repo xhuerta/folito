@@ -42,8 +42,9 @@ like any EPUB the user imports.
   `media:thumbnail`).
 - **Which file.** A link with the rel `http://opds-spec.org/acquisition`, `…/acquisition/open-access` or
   `enclosure`, and no `opds:indirectAcquisition`, in a format Folito imports, preferring EPUB, then KEPUB
-  (`application/kepub+zip`), then plain text (`text/plain`) (#162; `OPDSAcquisitionPolicy.formatPreference`, which
-  already lists FB2 and HTML: they are taken as soon as their importers are registered in `BookImporter`). Within
+  (`application/kepub+zip`), then FB2 / FBZ (`application/x-fictionbook+xml`, `application/fb2+zip`, ...), then plain
+  text (`text/plain`) (#162; `OPDSAcquisitionPolicy.formatPreference`, which already lists HTML: it is taken as soon
+  as its importer is registered in `BookImporter`). Within
   one format, the first link in the catalog's order (catalogs list their recommended edition first: Standard
   Ebooks' "Recommended compatible epub", Project Gutenberg's EPUB3). Skipped: other formats (PDF, Kindle, comics),
   DRM licences (Adobe ACSM, Readium LCP), indirect acquisitions, `buy`, `borrow`, `subscribe` and `sample`. A book
