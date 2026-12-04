@@ -16,5 +16,10 @@ enum BookContentTypes {
     static let htmlz = UTType("com.calibre-ebook.htmlz") ?? UTType(filenameExtension: "htmlz") ?? .data
     static let html: [UTType] = [.html, UTType("public.xhtml") ?? .html, htmlz]
 
-    static let importable: [UTType] = [epub, kepub, .plainText, txtz] + html + [fb2, fbz]
+    /// Kindle books: Mobipocket (`.mobi`, `.prc`), `.azw` and KF8 (`.azw3`). DRM-protected ones are refused.
+    static let mobi = UTType("org.mobipocket.mobi") ?? UTType(filenameExtension: "mobi") ?? .data
+    static let azw = UTType("com.amazon.azw") ?? UTType(filenameExtension: "azw") ?? .data
+    static let azw3 = UTType("com.amazon.azw3") ?? UTType(filenameExtension: "azw3") ?? .data
+
+    static let importable: [UTType] = [epub, kepub, .plainText, txtz] + html + [fb2, fbz, mobi, azw, azw3]
 }

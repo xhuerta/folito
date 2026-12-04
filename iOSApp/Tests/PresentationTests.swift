@@ -35,6 +35,7 @@ final class PresentationTests: XCTestCase {
         XCTAssertTrue(message(.unsupportedFormat(.mobi)).contains("Convert it to EPUB"))
         XCTAssertTrue(message(.formatNotImportable(.fb2)).contains("FB2"))
         XCTAssertTrue(message(.drmProtected).contains("DRM"))
+        XCTAssertTrue(message(.unsupportedFormat(.printReplica)).contains("fixed layout"))
         let all: [BookImportError] = [.unsupportedFormat(.pdf), .unsupportedFormat(.mobi), .drmProtected, .unrecognizedFormat,
                                       .emptyFile, .noText, .damagedFile, .fileTooLarge]
         let messages = all.map(message)

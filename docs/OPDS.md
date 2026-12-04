@@ -42,15 +42,15 @@ like any EPUB the user imports.
   `media:thumbnail`).
 - **Which file.** A link with the rel `http://opds-spec.org/acquisition`, `…/acquisition/open-access` or
   `enclosure`, and no `opds:indirectAcquisition`, in a format Folito imports, preferring EPUB, then KEPUB
-  (`application/kepub+zip`), then FB2 / FBZ (`application/x-fictionbook+xml`, `application/fb2+zip`, ...), then plain
-  text (`text/plain`) (#162; `OPDSAcquisitionPolicy.formatPreference`, which already lists HTML: it is taken as soon
-  as its importer is registered in `BookImporter`). Within
+  (`application/kepub+zip`), then AZW3 (`application/x-mobi8-ebook`, ...), then MOBI
+  (`application/x-mobipocket-ebook`, ...), then FB2 / FBZ (`application/x-fictionbook+xml`, `application/fb2+zip`,
+  ...), then HTML, then plain text (`text/plain`) (#162; `OPDSAcquisitionPolicy.formatPreference`). Within
   one format, the first link in the catalog's order (catalogs list their recommended edition first: Standard
-  Ebooks' "Recommended compatible epub", Project Gutenberg's EPUB3). Skipped: other formats (PDF, Kindle, comics),
+  Ebooks' "Recommended compatible epub", Project Gutenberg's EPUB3). Skipped: other formats (PDF, comics),
   DRM licences (Adobe ACSM, Readium LCP), indirect acquisitions, `buy`, `borrow`, `subscribe` and `sample`. A book
   without such a link shows "Not available in a supported format" and offers no Download; the book screen shows
   the format it downloads. The downloaded bytes must look like the format (a ZIP for EPUB and KEPUB, text that is
-  not a web page for TXT, markup for HTML; an HTML login page in place of an EPUB or a TXT is reported as such), at most 200 MB.
+  not a web page for TXT, markup for HTML, a Palm database saying `BOOKMOBI` for MOBI and AZW3; an HTML login page in place of an EPUB or a TXT is reported as such), at most 200 MB.
 - **Pagination.** `rel="next"` is followed only when the user taps *Load More*; entries already shown are not
   repeated, and a page that points to itself ends the list.
 

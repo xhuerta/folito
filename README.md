@@ -328,14 +328,19 @@ before this need to be imported again to get their pictures.
   start at `<h1>`/`<h2>` headings, footnote links become notes), **HTMLZ** (Calibre's zipped HTML, with its title,
   author, cover and pictures) and **FB2** / **FBZ** (FictionBook, also `.fb2.zip`; UTF-8, Windows-1251 or
   KOI8-R; title, authors, series, annotation and cover, the nested sections as the table of contents, poems,
-  epigraphs, pictures, and notes that open in place). The format is recognized from the file's content. PDF, comics (CBZ/CBR), DjVu,
-  MOBI/AZW and DRM-protected files are refused with a message saying why (#162).
+  epigraphs, pictures, and notes that open in place), and DRM-free Kindle books: **MOBI** / **PRC** / **AZW**
+  (Mobipocket 6, uncompressed, PalmDOC or HUFF/CDIC compressed; chapters at page breaks, the NCX as the table of
+  contents, `filepos` notes that open in place, pictures), **AZW3** (KF8, also the KF8 part of a combined MOBI;
+  a combined file whose KF8 part can't be read falls back to its MOBI part) and PalmDOC `.pdb` texts. Title,
+  authors, publisher, description, language and cover come from the EXTH metadata. The format is recognized from
+  the file's content. PDF, comics (CBZ/CBR), DjVu, Kindle Print Replica (AZW4), Topaz and DRM-protected files
+  (EPUB or Kindle) are refused with a message saying why (#162).
 - If the watch app wasn't installed yet, nothing is lost: sync settings and pending books are resent automatically when the session activates, the watch app is installed, connectivity changes or you open the iPhone app. The watch reports which books it has, so missing ones are resent.
 - The app exposes its Documents folder in the Files app (`UIFileSharingEnabled`).
 - From an OPDS catalog: **+ › Catalogs** in the Library lists Standard Ebooks (new releases) and Project Gutenberg, and
   catalogs you add by address (Calibre, Calibre-Web, Kavita, Komga…, with an optional user name and password kept in
   the iPhone Keychain and sent only to that server over https). Catalogs are contacted only when you open
-  them; *Download* takes the catalog's DRM-free EPUB (else KEPUB, else FB2, else TXT) and imports it like any other file. See
+  them; *Download* takes the catalog's DRM-free EPUB (else KEPUB, else AZW3 / MOBI, else FB2, else HTML, else TXT) and imports it like any other file. See
   [docs/OPDS.md](docs/OPDS.md).
 
 ### Covers and book details
@@ -403,10 +408,12 @@ The whole process (build, sign with cloud signing and upload to TestFlight) runs
 - Position granularity is the **start of the paragraph** (XPointer): syncing with KOReader/Readest lands on the paragraph, not the exact word or line.
 - If the remote XPointer can't be resolved (for example, the book reflows differently), the progress **percentage** is used instead.
 - The app doesn't use iCloud because of the free-account restriction. Its only App Group (watch app and complications) can be turned off for a free account, which leaves the complications on their placeholder.
-- DRM-protected books are not supported, nor are PDF, comics, DjVu and (for now) MOBI/AZW files.
+- DRM-protected books are not supported (Kindle books included: Folito never decrypts), nor are PDF, comics, DjVu,
+  Print Replica (AZW4) and Topaz files.
 - TXT and FB2 books have no KOReader-compatible XPointers (KOReader lays these formats out differently): their
   progress syncs with KOReader / Readest by percentage. The same goes for HTML and HTMLZ books, which Folito cuts into
-  chapters at their headings while KOReader reads them as one document.
+  chapters at their headings while KOReader reads them as one document, and for MOBI, AZW and AZW3 books, whose
+  XPointers are Folito's own (KOReader lays Mobipocket books out differently and doesn't read KF8).
 
 ## Development
 

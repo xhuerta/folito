@@ -81,7 +81,8 @@ targets:
         # App Store Connect requires this key whenever CFBundleDocumentTypes is declared (ITMS-90737).
         LSSupportsOpeningDocumentsInPlace: false
         # The formats BookImporter reads (#162); keep in sync with iOSApp/Library/BookContentTypes.swift.
-        # A .kepub.epub file is an EPUB; .kepub, .htmlz, .txtz, .fb2 and .fbz get imported type declarations below.
+        # A .kepub.epub file is an EPUB; .kepub, .htmlz, .txtz, .fb2, .fbz, .mobi/.prc, .azw and .azw3 get imported
+        # type declarations below. PalmDOC .pdb files are imported too but not claimed (.pdb names other formats).
         # A .fb2.zip is an ordinary ZIP to iOS, so it is not claimed (catalog downloads are saved as .fbz).
         CFBundleDocumentTypes:
           - CFBundleTypeName: EPUB Document
@@ -121,6 +122,13 @@ targets:
             LSItemContentTypes:
               - org.fictionbook.fb2
               - org.fictionbook.fbz
+          - CFBundleTypeName: Kindle Book
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - org.mobipocket.mobi
+              - com.amazon.azw
+              - com.amazon.azw3
         UTImportedTypeDeclarations:
           - UTTypeIdentifier: org.idpf.epub-container
             UTTypeDescription: EPUB Document
@@ -178,6 +186,35 @@ targets:
                 - fbz
               public.mime-type:
                 - application/x-zip-compressed-fb2
+          - UTTypeIdentifier: org.mobipocket.mobi
+            UTTypeDescription: Mobipocket Book
+            UTTypeConformsTo:
+              - public.data
+              - public.composite-content
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - mobi
+                - prc
+              public.mime-type:
+                - application/x-mobipocket-ebook
+          - UTTypeIdentifier: com.amazon.azw
+            UTTypeDescription: Kindle Book
+            UTTypeConformsTo:
+              - public.data
+              - public.composite-content
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - azw
+          - UTTypeIdentifier: com.amazon.azw3
+            UTTypeDescription: Kindle KF8 Book
+            UTTypeConformsTo:
+              - public.data
+              - public.composite-content
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - azw3
+              public.mime-type:
+                - application/x-mobi8-ebook
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(WR_BUNDLE_ID)

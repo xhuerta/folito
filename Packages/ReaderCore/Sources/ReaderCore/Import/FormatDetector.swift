@@ -32,7 +32,7 @@ public enum FormatDetector {
         }
         if let magic = binaryMagic(bytes, hint: hint) { return magic }
         // A file named .epub that is not a ZIP is a damaged EPUB, not a text file: the EPUB importer says so.
-        if hint?.isEPUBContainer == true || hint == .txtz || hint == .fbz || hint == .htmlz { return .book(hint!) }
+        if hint?.isEPUBContainer == true || [.txtz, .fbz, .htmlz, .mobi, .azw3].contains(hint) { return .book(hint!) }
 
         let decoded = TextEncodingDetector.decode(head)
         guard TextEncodingDetector.looksLikeText(decoded.text) else { return .unknown }
@@ -52,11 +52,23 @@ public enum FormatDetector {
         // %PDF may follow a few junk bytes.
         if let i = bytes.prefix(1024).firstIndex(of: 0x25), has("%PDF-", at: i) { return .unsupported(.pdf) }
         if has("AT&TFORM") || (has("FORM") && (has("DJVU", at: 8) || has("DJVM", at: 8))) { return .unsupported(.djvu) }
-        if has("BOOKMOBI", at: 60) || has("TEXtREAd", at: 60) { return .unsupported(.mobi) }
+        if has("TEXtREAd", at: 60) { return .book(.mobi) }
+        if has("BOOKMOBI", at: 60) { return mobipocket(bytes, hint: hint) }
         if has("TPZ0") || has("TPZ") && bytes.count > 3 && bytes[3] < 0x20 { return .unsupported(.topaz) }
         // RAR and 7-Zip: comic archives (CBR / CB7); nothing else Folito would read comes in them.
         if has("Rar!\u{1A}\u{07}") || bytes.starts(with: [0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C]) { return .unsupported(.comic) }
         return nil
+    }
+
+    /// A Mobipocket / Kindle book: encrypted (DRM), KF8 only (AZW3) or MOBI (Mobipocket 6 or combined KF7 + KF8),
+    /// from record 0 when it is in the sniffed bytes, else from the name.
+    static func mobipocket(_ bytes: [UInt8], hint: BookFormat?) -> DetectedFormat {
+        let fallback: DetectedFormat = .book(hint == .azw3 ? .azw3 : .mobi)
+        guard let start = Bytes.u32(bytes, 78).map(Int.init), start + 40 <= bytes.count,
+              Bytes.has(bytes, "MOBI", at: start + 16) else { return fallback }
+        if let encryption = Bytes.u16(bytes, start + 12), encryption != 0 { return .drmProtected }
+        if let version = Bytes.u32(bytes, start + 36), version >= 8 { return .book(.azw3) }
+        return .book(.mobi)
     }
 
     // MARK: - ZIP containers

@@ -300,6 +300,22 @@ encodings (UTF-8, Windows-1251, KOI8-R, no declaration, Windows-1251 mislabelled
 malformed XML (read leniently), no text, a truncated FBZ, truncated and byte-flipped copies, 5000 nested sections. Every
 block's XPointer resolves back to it.
 
+### MOBI / AZW3 / PalmDOC (`MOBIImportTests`, always run)
+
+Kindle files can't be downloaded for the tests: `scripts/make_mobi_fixtures.py` writes them from scratch into
+`Packages/ReaderCore/Tests/Fixtures/MOBI` (all texts made for the tests): the Palm database, record 0 (PalmDOC + MOBI
+header + EXTH), text records with multibyte-overlap and TBS trailing entries (a UTF-8 character split across records),
+PalmDOC LZ77 and HUFF/CDIC compression (with a phrase that is itself compressed), image records, the NCX index, and
+for KF8 the FDST, skeleton and fragment indexes. The fixtures were also checked to unpack with KindleUnpack (the `mobi`
+package on PyPI). Covered: detection by content (MOBI, AZW3, combined, PalmDOC, DRM); EXTH title, authors, publisher,
+description, date, ISBN, ASIN, subject, language and cover (not repeated in the text); KF7 page breaks as chapters, the
+NCX as a nested TOC, `filepos` links (a note link becomes a footnote, chapter links stay links), `recindex` pictures,
+emphasis, UTF-8 and Windows-1252; KF8 skeletons and fragments, `kindle:pos` notes and links, `kindle:embed` pictures
+and the NCX; a combined file read from its KF8 part, and from its KF7 part when the KF8 tables are damaged; a damaged
+KF8-only file; a PalmDOC text; refused files (encrypted MOBI and AZW3, an unknown compression, Print Replica); a
+truncated file and copies cut and byte-flipped everywhere. Every block's XPointer resolves back to it. Not covered:
+real kindlegen / Calibre output and Amazon downloads (none in the repository).
+
 ## Remaining gaps
 
 - Not run against KOReader/crengine itself (no device/emulator): xpointer *fidelity* (e.g. `tbody` insertion, how crengine

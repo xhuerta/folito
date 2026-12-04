@@ -44,7 +44,7 @@ public struct BookImporter: BookImporting {
 
     /// Every format Folito imports today, in the order they are registered.
     public static var standardImporters: [any BookFormatImporter] {
-        [EPUBImporter(), PlainTextImporter(), HTMLImporter(), FB2Importer()]
+        [EPUBImporter(), PlainTextImporter(), HTMLImporter(), FB2Importer(), MOBIImporter()]
         // Further formats (#162): add their importers here.
     }
 
