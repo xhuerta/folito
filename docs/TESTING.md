@@ -265,6 +265,28 @@ texts are made for the tests). Covered:
 - **OPDS**: format preference EPUB > KEPUB > TXT among supported formats, FB2 taken only once supported, DRM and
   purchase links skipped; a TXT download accepted, an HTML page in its place refused (`OPDSTests`).
 
+### HTML and HTMLZ (`HTMLImportTests`, always run, #162)
+
+Fixtures in `Packages/ReaderCore/Tests/Fixtures/HTML`, written by `scripts/make_fixtures.py` (`build_html`; all texts
+are made for the tests). Covered:
+
+- **Sloppy HTML**: no `<html>`/`<body>`, upper-case tags, unclosed `<p>`, `<br>`, `&nbsp;` / `&mdash;` / `&amp;`;
+  `<title>`, `<style>`, `<script>` (with markup inside, and closed in another letter case) and `<nav>` left out; an
+  unclosed `<head>`; well-formed XHTML; title from `<title>` (else the first `<h1>`, else the file name), author from
+  `<meta name="author">`, language from `<html lang>`.
+- **Encodings**: Windows-1252 declared in an `http-equiv` meta, `<meta charset>` UTF-8 and Latin-1, a stale Latin-1
+  declaration on a UTF-8 file, a BOM over a declaration, no declaration, the XML declaration.
+- **Chapters and TOC**: h1/h2 (depths 0 and 1), h3 only when there are neither, headings with no text between them in
+  one chapter, no headings (one chapter, no TOC). Every block's XPointer resolves back to it.
+- **Notes and pictures**: a `href="#fn1"` footnote becomes a note; an external picture and a missing one leave their
+  alt text; HTMLZ pictures come from the zip.
+- **HTMLZ**: Calibre layout (title, author, language and cover from `metadata.opf`, a picture in the text), one without
+  metadata (title from the page), a truncated one, one without a page.
+- **Bad input**: empty and script-only pages (`noText`), tag soup, 5 000 nested `div`s, byte-flipped copies, a page over
+  `HTMLImporter.maxHTMLBytes` (`fileTooLarge`), one 240 KB paragraph (cut at sentence ends into blocks of at most
+  3 000 characters, emphasis kept), 600 lines joined by `<br>` (cut at line breaks), a 10 000-character word.
+- **OPDS**: an HTML download must look like markup (`OPDSClient.looksLike`).
+
 ### FB2 / FBZ (`FB2ImportTests`, always run)
 
 Fixtures in `Packages/ReaderCore/Tests/Fixtures/FB2`, written by `scripts/make_fb2_fixtures.py` (all texts made for the

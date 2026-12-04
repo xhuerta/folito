@@ -12,5 +12,9 @@ enum BookContentTypes {
     static let fb2 = UTType("org.fictionbook.fb2") ?? UTType(filenameExtension: "fb2") ?? .xml
     static let fbz = UTType("org.fictionbook.fbz") ?? UTType(filenameExtension: "fbz") ?? .data
 
-    static let importable: [UTType] = [epub, kepub, .plainText, txtz, fb2, fbz]
+    /// HTML pages (`.html`, `.htm`, `.xhtml`) and Calibre's zipped HTML.
+    static let htmlz = UTType("com.calibre-ebook.htmlz") ?? UTType(filenameExtension: "htmlz") ?? .data
+    static let html: [UTType] = [.html, UTType("public.xhtml") ?? .html, htmlz]
+
+    static let importable: [UTType] = [epub, kepub, .plainText, txtz] + html + [fb2, fbz]
 }

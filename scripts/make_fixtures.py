@@ -582,6 +582,66 @@ def build_formats(root):
         f.write("This is plain text that only pretends to be an EPUB.\n")
 
 
+# --- HTML and HTMLZ (#162). Written to Fixtures/HTML; every text is made for the tests. ---
+
+SLOPPY_HTML = """<TITLE>The Tide  Tables</TITLE>
+<META NAME="Author" CONTENT="Ada Example">
+<STYLE>p { margin: 0 }</STYLE>
+<SCRIPT>if (a < b && c) { document.write("<p>not text</p>"); }</SCRIPT>
+<NAV><A HREF="#one">One</A> | <A HREF="#two">Two</A></NAV>
+<H1 ID="one">Chapter One</H1>
+<P>The tide came in&nbsp;slowly, as it always did.<sup><a href="#fn1" id="r1">1</a></sup>
+<P>Gulls&mdash;dozens of them&mdash;waited on the <B>harbour</B> wall.<BR>Nobody fed them.
+<p><img src="http://example.com/gull.jpg" alt="A gull on the wall"><img src="missing.png" alt="The old map">
+<h2 id="two">Chapter Two</h2>
+<p>Rain came in from the west &amp; the boats pulled at their ropes.
+<p>The keeper lit the lamp at dusk.
+<hr>
+<p id="fn1"><a href="#r1">1</a>. The tide tables were printed every spring.
+"""
+
+CP1252_HTML = ("<!DOCTYPE html>\n<html lang=\"es\"><head>"
+               "<meta http-equiv=\"Content-Type\" content=\"text/html; charset=windows-1252\">"
+               "<title>Mareas</title></head><body>"
+               "<h2>Capítulo uno</h2><p>“El café cuesta 2 €”, dijo la niña.</p>"
+               "<h2>Capítulo dos</h2><p>La marea subió — despacio.</p></body></html>\n")
+
+H3_HTML = ("<!DOCTYPE html>\n<html><head><title>Notes</title></head><body>"
+           "<p>A short preface.</p><h3>First</h3><p>One.</p><h3>Second</h3><p>Two.</p><h4>Aside</h4><p>Three.</p>"
+           "</body></html>\n")
+
+NO_HEADINGS_HTML = ("<html><body><p>Once there was a small boat.</p><p>It sailed home.</p>"
+                    "<div>The end.</div></body></html>\n")
+
+
+def build_html(root):
+    out = os.path.join(root, "HTML")
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, "sloppy.html"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(SLOPPY_HTML)
+    with open(os.path.join(out, "mareas-cp1252.html"), "wb") as f:
+        f.write(CP1252_HTML.encode("cp1252"))
+    with open(os.path.join(out, "h3-only.html"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(H3_HTML)
+    with open(os.path.join(out, "no-headings.htm"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(NO_HEADINGS_HTML)
+    # HTMLZ, calibre layout: index.html + metadata.opf + cover + a picture in the text.
+    meta = ('<?xml version="1.0" encoding="utf-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="2.0" '
+            'unique-identifier="uuid_id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/" '
+            'xmlns:opf="http://www.idpf.org/2007/opf"><dc:title>The Lighthouse Keeper</dc:title>'
+            '<dc:creator opf:role="aut">Ada Example</dc:creator><dc:language>en</dc:language>'
+            '<dc:identifier id="uuid_id" opf:scheme="uuid">c3d4</dc:identifier></metadata>'
+            '<guide><reference type="cover" href="cover.png" title="Cover"/></guide></package>')
+    index = ('<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8">'
+             '<title>index</title></head><body>'
+             '<h1>Chapter 1</h1><p>The lamp was lit at dusk.</p>'
+             '<p><img src="images/lamp.png" alt="The lamp" width="200" height="300"></p>'
+             '<h1>Chapter 2</h1><p>The ships passed safely.</p></body></html>')
+    write_zip(os.path.join(out, "keeper.htmlz"),
+              {"index.html": index, "metadata.opf": meta, "cover.png": tiny_png(60, 90),
+               "images/lamp.png": tiny_png(200, 300)})
+
+
 if __name__ == "__main__":
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, "Packages/ReaderCore/Tests/Fixtures")
@@ -591,4 +651,5 @@ if __name__ == "__main__":
     build_toc(out)
     build_illustrated(out)
     build_formats(out)
+    build_html(out)
     print("fixtures written to", out)

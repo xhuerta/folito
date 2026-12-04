@@ -290,6 +290,21 @@ enum LenientXMLReader {
             }
             return nil
         }
+        /// `</name` in any letter case (`<SCRIPT>` ... `</script>` in hand-written HTML).
+        func findEndTag(_ lowercasedName: String, from: Int) -> Int? {
+            let p = Array(("</" + lowercasedName).unicodeScalars)
+            guard s.count >= p.count else { return nil }
+            var k = from
+            while k <= s.count - p.count {
+                if s[k] == "<", s[k + 1] == "/" {
+                    var same = true
+                    for o in 2..<p.count where s[k + o].properties.lowercaseMapping != String(p[o]) { same = false; break }
+                    if same { return k }
+                }
+                k += 1
+            }
+            return nil
+        }
         func isNameEnd(_ c: Unicode.Scalar) -> Bool { c.properties.isWhitespace || c == "/" || c == ">" || c == "=" }
 
         while i < s.count {
@@ -367,7 +382,7 @@ enum LenientXMLReader {
                 if selfClosing || voidElements.contains(normalized) {
                     handler.endElement(normalized)
                 } else if normalized == "script" || normalized == "style" {
-                    let end = find("</" + String(name), from: i) ?? s.count
+                    let end = findEndTag(normalized, from: i) ?? s.count
                     i = end
                     open.append(normalized)
                 } else {

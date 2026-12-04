@@ -50,7 +50,7 @@ like any EPUB the user imports.
   DRM licences (Adobe ACSM, Readium LCP), indirect acquisitions, `buy`, `borrow`, `subscribe` and `sample`. A book
   without such a link shows "Not available in a supported format" and offers no Download; the book screen shows
   the format it downloads. The downloaded bytes must look like the format (a ZIP for EPUB and KEPUB, text that is
-  not a web page for TXT; an HTML login page is reported as such), at most 200 MB.
+  not a web page for TXT, markup for HTML; an HTML login page in place of an EPUB or a TXT is reported as such), at most 200 MB.
 - **Pagination.** `rel="next"` is followed only when the user taps *Load More*; entries already shown are not
   repeated, and a page that points to itself ends the list.
 

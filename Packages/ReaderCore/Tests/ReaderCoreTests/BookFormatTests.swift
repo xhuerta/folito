@@ -93,7 +93,7 @@ final class BookFormatTests: XCTestCase {
         XCTAssertEqual(BookImporter.title(fromFileName: "Harbour.kepub.epub"), "Harbour")
         XCTAssertEqual(BookImporter.title(fromFileName: "Harbour.txt"), "Harbour")
         XCTAssertNil(BookImporter.title(fromFileName: ".txt"))
-        XCTAssertTrue(BookImporter.supportedFormats.isSuperset(of: [.epub, .kepub, .txt, .txtz]))
+        XCTAssertEqual(BookImporter.supportedFormats, [.epub, .kepub, .txt, .txtz, .html, .htmlz, .fb2, .fbz])
     }
 
     // MARK: - Refused files

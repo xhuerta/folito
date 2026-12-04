@@ -37,6 +37,8 @@ public enum FormatDetector {
         let decoded = TextEncodingDetector.decode(head)
         guard TextEncodingDetector.looksLikeText(decoded.text) else { return .unknown }
         if let markup = markupFormat(decoded.text) { return markup }
+        // A page named .html that does not start with markup (text, then tags) is still a page.
+        if hint == .html, looksLikeHTML(decoded.text) { return .book(.html) }
         return .book(.txt)
     }
 
@@ -136,8 +138,25 @@ public enum FormatDetector {
         switch root {
         case "fictionbook": return .book(.fb2)
         case "html", "!doctype html": return .book(.html)
+        // HTML without `<html>`: a page that starts with its head or its text.
+        case _ where htmlStartElements.contains(root): return .book(.html)
         // Some other XML document (an OPF, an SVG, a feed): not a book, and not text to read either.
         default: return text.hasPrefix("<?xml") ? .unknown : nil
+        }
+    }
+
+    /// Elements a page without `<html>` starts with (sloppy HTML, #162).
+    static let htmlStartElements: Set<String> = [
+        "head", "body", "title", "meta", "p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "br", "center", "table",
+        "font", "b", "i", "pre", "blockquote", "hr", "style", "link",
+    ]
+
+    /// Whether text holds HTML tags: an opening and a closing tag of common HTML elements, or a `<br>`.
+    static func looksLikeHTML(_ text: String) -> Bool {
+        let head = text.prefix(sniffLength).lowercased()
+        if head.contains("<br>") || head.contains("<br/>") || head.contains("<br />") { return true }
+        return ["p", "div", "h1", "h2", "h3", "b", "i", "em", "strong"].contains {
+            head.contains("<\($0)>") && head.contains("</\($0)>")
         }
     }
 
