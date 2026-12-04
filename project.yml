@@ -77,15 +77,32 @@ targets:
         #       NSExceptionAllowsInsecureHTTPLoads: true
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
-        # Imports copy the EPUB into the app's sandbox (LibraryStore), so files are not opened in place.
+        # Imports copy the book into the app's sandbox (LibraryStore), so files are not opened in place.
         # App Store Connect requires this key whenever CFBundleDocumentTypes is declared (ITMS-90737).
         LSSupportsOpeningDocumentsInPlace: false
+        # The formats BookImporter reads (#162); keep in sync with iOSApp/Library/BookContentTypes.swift.
+        # A .kepub.epub file is an EPUB; .kepub and .txtz get imported type declarations below.
         CFBundleDocumentTypes:
           - CFBundleTypeName: EPUB Document
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes:
               - org.idpf.epub-container
+          - CFBundleTypeName: Kobo EPUB Document
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - com.kobo.kepub
+          - CFBundleTypeName: Plain Text Book
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.plain-text
+          - CFBundleTypeName: TXTZ Document
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - com.calibre-ebook.txtz
         UTImportedTypeDeclarations:
           - UTTypeIdentifier: org.idpf.epub-container
             UTTypeDescription: EPUB Document
@@ -97,6 +114,24 @@ targets:
                 - epub
               public.mime-type:
                 - application/epub+zip
+          - UTTypeIdentifier: com.kobo.kepub
+            UTTypeDescription: Kobo EPUB Document
+            UTTypeConformsTo:
+              - public.data
+              - public.composite-content
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - kepub
+              public.mime-type:
+                - application/kepub+zip
+          - UTTypeIdentifier: com.calibre-ebook.txtz
+            UTTypeDescription: TXTZ Document
+            UTTypeConformsTo:
+              - public.data
+              - public.composite-content
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - txtz
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(WR_BUNDLE_ID)

@@ -70,7 +70,7 @@ Books*). *Catalogs* is a sheet with a `NavigationStack`: a `List` of catalogs (t
 ones have *Remove* as a context-menu and rotor action), an *Add Catalog…* action row and an icon close button
 (✕, labelled *Done*). An added catalog with a saved sign-in says *Signed in as …* in its row; *Edit…* (context menu
 and rotor action, and an icon *Edit Catalog* bar button on the catalog's own page) opens *Edit Catalog*. Catalog pages hold their rows in a card too; rows are one element (decorative cover, title, authors or a short
-summary, and "Not available as EPUB" when the book cannot be downloaded); loading, empty and error states use
+summary, and "Not available in a supported format" when the book cannot be downloaded); loading, empty and error states use
 `ProgressView` / `ContentUnavailableView`; further pages load from an explicit *Load More* row, not on scroll. A
 book's screen is built like the book details (cards in a `ScrollView`, title as a header, *Download* as an action
 row with a hint, `DetailRow`s). The add form's fields have visible labels above them instead of placeholders

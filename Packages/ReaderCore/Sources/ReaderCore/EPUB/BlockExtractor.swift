@@ -500,7 +500,13 @@ final class BlockExtractor: XMLEventHandler {
 
     /// Extracts blocks with their links and note regions and locates every id (see `AnchorTarget`), for
     /// `NoteResolver`. The TOC's `#fragment`s are among those ids.
-    static func extractLocatingAllIDs(from data: Data) -> (blocks: [RawBlock], anchors: [String: AnchorTarget]) {
+    static func extractLocatingAllIDs(from data: Data, stripsKoboMarkup: Bool = false)
+        -> (blocks: [RawBlock], anchors: [String: AnchorTarget]) {
+        if stripsKoboMarkup {
+            let result = XMLReader.parse(XMLSanitizer.decode(data)) { KoboMarkupFilter(BlockExtractor(recordsAllIDs: true)) }
+            result.handler.inner.finish()
+            return (result.handler.inner.blocks, result.handler.inner.anchors)
+        }
         let result = XMLReader.parse(XMLSanitizer.decode(data)) { BlockExtractor(recordsAllIDs: true) }
         result.handler.finish()
         return (result.handler.blocks, result.handler.anchors)

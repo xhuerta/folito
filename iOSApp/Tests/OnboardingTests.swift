@@ -195,11 +195,50 @@ final class SampleBookSelectionTests: XCTestCase {
         XCTAssertNil(again, "already linked")
     }
 
+    /// A TXT goes through the same pipeline as an EPUB (#162): converted, kept under its own extension, not
+    /// offered to Readest, removed with the book.
+    @MainActor
+    func testPlainTextImportKeepsItsOriginalAndFormat() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("txt-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let source = dir.appendingPathComponent("A Short Story.txt")
+        try Data("Chapter 1\n\nIt was late.\n\nChapter 2\n\nIt was early.\n".utf8).write(to: source)
+        let store = LibraryStore(rootDirectory: dir)
+        let imported = await store.importDownloaded(from: source, fileName: "A Short Story.txt")
+        let entry = try XCTUnwrap(imported)
+        XCTAssertEqual(entry.title, "A Short Story")
+        XCTAssertEqual(entry.bookFormat, .txt)
+        XCTAssertFalse(entry.canUploadToReadest)
+        XCTAssertNil(store.originalFileURL(for: entry), "Readest takes EPUB only")
+        let original = store.booksDirectory.appendingPathComponent(LibraryEntry.originalFileName(forHash: entry.documentHash, format: .txt))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: original.path))
+        let payload = try BookCodec.decode(Data(contentsOf: store.fileURL(for: entry)))
+        XCTAssertEqual(payload.toc?.map(\.title), ["Chapter 1", "Chapter 2"])
+        store.delete(entry)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: original.path))
+    }
+
+    @MainActor
+    func testUnsupportedFormatShowsItsOwnError() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pdf-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let source = dir.appendingPathComponent("scan.pdf")
+        try Data("%PDF-1.4\n%%EOF\n".utf8).write(to: source)
+        let store = LibraryStore(rootDirectory: dir)
+        let imported = await store.importDownloaded(from: source, fileName: "scan.pdf")
+        XCTAssertNil(imported)
+        XCTAssertEqual(store.importError, .importFailed(fileName: "scan.pdf", error: BookImportError.unsupportedFormat(.pdf)))
+        XCTAssertTrue(store.entries.isEmpty)
+    }
+
     func testLegacyLibraryEntryDecodesWithoutSampleField() throws {
         let json = #"[{"documentHash":"h","title":"T","author":"A","fileName":"h.wrbook","size":5,"importedAt":0,"sentToWatch":true}]"#
         let entries = try JSONDecoder().decode([LibraryEntry].self, from: Data(json.utf8))
         XCTAssertEqual(entries.first?.isSample, false)
         XCTAssertNil(entries.first?.removedOnWatch, "saved before the watch-deletion mark existed")
+        XCTAssertEqual(entries.first?.bookFormat, .epub, "saved before other formats existed")
     }
 
     /// The sample goes through the real import pipeline and is marked as a sample.

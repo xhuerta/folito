@@ -87,7 +87,7 @@ final class CatalogsUITests: XCTestCase {
         RowNavigation.open(standard, in: app, expecting: mars)
         XCTAssertTrue(mars.waitForExistence(timeout: 10), "Catalog page did not load")
         screenshot(app, "\(size)-3-page")
-        let noEPUB = app.staticTexts["Not available as EPUB"]
+        let noEPUB = app.staticTexts["Not available in a supported format"]
         RowNavigation.reveal(noEPUB, in: app)
         XCTAssertTrue(noEPUB.exists, "the PDF-only book says so")
         if largestText { screenshot(app, "\(size)-3b-page-end") }

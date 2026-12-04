@@ -28,7 +28,8 @@ public enum OPDSError: Error, Equatable, Sendable {
     /// The catalog's OpenSearch description has no template Folito can use (no Atom results, or a required
     /// parameter Folito cannot fill).
     case searchNotSupported
-    /// The download is not an EPUB file (for example an HTML error page).
+    /// The download is not a file of the link's format (for example an HTML error page instead of an EPUB or a
+    /// TXT). The name dates from when only EPUB was downloaded.
     case notAnEPUB
     /// Bigger than `OPDSClient.maxFeedBytes` / `maxBookBytes`.
     case tooLarge
@@ -184,12 +185,35 @@ public actor OPDSClient {
         }
     }
 
-    /// The EPUB behind `link`. Fails with `.notAnEPUB` unless the bytes are a ZIP archive.
+    /// The book behind `link`, in the link's format (EPUB when the type is not one Folito knows). Fails with
+    /// `.notAnEPUB` unless the bytes can be a file of that format (`looksLike`).
     public func download(_ link: OPDSLink) async throws -> Data {
-        let response = try await get(link.url, accept: Self.epubAccept)
+        let format = OPDSAcquisitionPolicy.format(of: link) ?? .epub
+        let response = try await get(link.url, accept: Self.accept(for: format))
         guard response.data.count <= Self.maxBookBytes else { throw OPDSError.tooLarge }
-        guard Self.isZIP(response.data) else { throw OPDSError.notAnEPUB }
+        guard Self.looksLike(format, response.data) else { throw OPDSError.notAnEPUB }
         return response.data
+    }
+
+    static func accept(for format: BookFormat) -> String {
+        format == .epub ? epubAccept : "\(format.mediaTypes[0]), */*;q=0.5"
+    }
+
+    /// Whether downloaded bytes can be a file of `format`: a ZIP for the zipped formats, text that is not a web
+    /// page for TXT, a `FictionBook` for FB2. The importer checks the rest.
+    static func looksLike(_ format: BookFormat, _ data: Data) -> Bool {
+        switch format {
+        case .epub, .kepub, .txtz, .fbz, .htmlz:
+            return isZIP(data)
+        case .txt:
+            let text = TextEncodingDetector.decode(data.prefix(FormatDetector.sniffLength)).text
+            return !data.isEmpty && TextEncodingDetector.looksLikeText(text) && FormatDetector.markupFormat(text) == nil
+        case .fb2:
+            let text = TextEncodingDetector.decode(data.prefix(FormatDetector.sniffLength)).text
+            return FormatDetector.markupFormat(text) == .book(.fb2)
+        case .html:
+            return !data.isEmpty
+        }
     }
 
     /// A cover or thumbnail the catalog links to (same ephemeral session: no cookies, no cache on disk).

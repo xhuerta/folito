@@ -343,6 +343,21 @@ final class OPDSTests: XCTestCase {
         } catch {
             XCTAssertEqual(error as? OPDSError, .notAnEPUB)
         }
+
+        // A plain-text download (#162): text is accepted, a web page is not.
+        let txt = OPDSLink(url: URL(string: "https://example.com/book.txt")!, rel: "http://opds-spec.org/acquisition",
+                           type: "text/plain; charset=utf-8")
+        transport.responses[txt.url] = (Data("CHAPTER I\n\nIt was a dark night.\n".utf8), 200, txt.url)
+        let text = try await client.download(txt)
+        XCTAssertEqual(String(decoding: text, as: UTF8.self), "CHAPTER I\n\nIt was a dark night.\n")
+        XCTAssertEqual(transport.requests.last?.headers["Accept"], "text/plain, */*;q=0.5")
+        transport.responses[txt.url] = (Data("<!DOCTYPE html><html>Please sign in</html>".utf8), 200, txt.url)
+        do {
+            _ = try await client.download(txt)
+            XCTFail("an HTML page is not a TXT")
+        } catch {
+            XCTAssertEqual(error as? OPDSError, .notAnEPUB)
+        }
     }
 }
 

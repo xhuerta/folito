@@ -240,6 +240,31 @@ Bugs found and fixed (all with regression tests):
    took > 60 s, now 1.3 s (debug).
 6. NBSP-only blocks (see section 2).
 
+## 5. Other book formats (`BookFormatTests`, always run, #162)
+
+Fixtures in `Packages/ReaderCore/Tests/Fixtures/Formats`, written by `scripts/make_fixtures.py` (`build_formats`; all
+texts are made for the tests). Covered:
+
+- **Detection by content** (`FormatDetector`): every fixture, and the extension only as a hint (an EPUB named `.txt`,
+  a PDF named `.epub`, a text named `.pdf`, Kobo markup in a file named `.epub`, a `.epub` that is no ZIP).
+- **Refused files**, each with its own `BookImportError`: PDF, MOBI, AZW3, DjVu, CBZ, CBR; FB2 and HTML (recognized,
+  no importer yet); DRM (encrypted content, Adobe `rights.xml`; font obfuscation alone is not DRM); empty, blank,
+  binary (also named `.txt`), truncated TXTZ, missing file, directory; truncated and byte-flipped copies of the
+  KEPUB, TXTZ, TXT and PDF fixtures import or throw, never crash.
+- **KEPUB**: the same book as `book.epub` with kepubify-style markup (`koboSpan` per sentence, a word split across two
+  spans, `book-columns` / `book-inner` divs) gives the same chapters, blocks, styles, XPointers and TOC; word lookup sees
+  the whole word.
+- **TXT**: hard-wrapped Gutenberg-style text (header title and author, a contents list that stays text, "CHAPTER I." with
+  a title line in capitals), paragraphs with and without blank lines (indented starts, hyphenated line ends, CR LF, CR,
+  form feed), encodings (UTF-8 with and without BOM, UTF-16 LE / BE with BOM, UTF-16 LE without BOM, Windows-1252,
+  Latin-1), headings in English, Spanish, French, German, Italian, Chinese and Japanese, roman numerals, lines in
+  capitals, no headings (one chapter; chapters by size for a long text), a 2 MB single line (cut at sentence ends) and
+  a 10 000-character line without spaces. Every block's XPointer resolves back to it.
+- **TXTZ**: Calibre layout (title, author, language, series, description and cover from `metadata.opf`), and one
+  without metadata (title from the file name).
+- **OPDS**: format preference EPUB > KEPUB > TXT among supported formats, FB2 taken only once supported, DRM and
+  purchase links skipped; a TXT download accepted, an HTML page in its place refused (`OPDSTests`).
+
 ## Remaining gaps
 
 - Not run against KOReader/crengine itself (no device/emulator): xpointer *fidelity* (e.g. `tbody` insertion, how crengine

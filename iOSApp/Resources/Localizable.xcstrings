@@ -2337,6 +2337,53 @@
         }
       }
     },
+    "Format" : {
+      "comment" : "Catalog book detail label: the file format Folito downloads (EPUB, TXT, ...)",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formato"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォーマット"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formato"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "格式"
+          }
+        }
+      }
+    },
     "Headings" : {
       "comment" : "Slider / stepper title: size of chapter headings relative to body text",
       "localizations" : {
@@ -3732,6 +3779,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有未读完的书"
+          }
+        }
+      }
+    },
+    "Not available in a supported format" : {
+      "comment" : "Catalogs: caption on a book the catalog offers only in formats Folito can't import (PDF, MOBI, ...) or with DRM",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht in einem unterstützten Format verfügbar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No disponible en un formato compatible"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non disponible dans un format pris en charge"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non disponibile in un formato supportato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対応形式では入手できません"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não disponível em um formato compatível"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无支持的格式"
           }
         }
       }
@@ -6906,6 +7000,100 @@
         }
       }
     },
+    "The catalog didn’t send the book file for “%@”. The book may need a sign-in or be available only in its web page." : {
+      "comment" : "Catalog download error; the placeholder is the book title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Katalog hat die Buchdatei für „%@“ nicht gesendet. Möglicherweise ist eine Anmeldung nötig, oder das Buch ist nur auf seiner Webseite verfügbar."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El catálogo no envió el archivo del libro “%@”. Puede que el libro requiera iniciar sesión o que solo esté disponible en su página web."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le catalogue n’a pas envoyé le fichier du livre « %@ ». Le livre nécessite peut-être une connexion ou n’est disponible que sur sa page web."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il catalogo non ha inviato il file del libro “%@”. Il libro potrebbe richiedere l’accesso o essere disponibile solo nella sua pagina web."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カタログから「%@」のブックファイルが送られてきませんでした。サインインが必要か、Webページでのみ提供されている可能性があります。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O catálogo não enviou o arquivo do livro “%@”. Talvez o livro exija login ou só esteja disponível na página dele na web."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目录未发送“%@”的图书文件。该图书可能需要登录，或只能在其网页上获取。"
+          }
+        }
+      }
+    },
+    "The catalog didn’t send the book file." : {
+      "comment" : "Catalog error: the download is not a book file (EPUB, TXT, ...)",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Katalog hat keine Buchdatei gesendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El catálogo no envió el archivo del libro."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le catalogue n’a pas envoyé le fichier du livre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il catalogo non ha inviato il file del libro."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カタログからブックファイルが送られてきませんでした。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O catálogo não enviou o arquivo do livro."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目录未发送图书文件。"
+          }
+        }
+      }
+    },
     "The catalog doesn’t let this account open this page." : {
       "comment" : "Catalog error: the server answered 403 to a signed-in request",
       "localizations" : {
@@ -7652,6 +7840,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这本书加入你的 Readest 书库后，就会同步进度。"
+          }
+        }
+      }
+    },
+    "This book isn’t offered as a DRM-free file in a format Folito can read, such as EPUB, so Folito can’t download it." : {
+      "comment" : "Catalog book: the catalog offers only formats Folito can't import (PDF, MOBI, ...), DRM-protected files or purchases",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Buch wird nicht als Datei ohne DRM in einem Format angeboten, das Folito lesen kann (etwa EPUB), daher kann Folito es nicht laden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este libro no se ofrece como archivo sin DRM en un formato que Folito pueda leer, como EPUB, así que Folito no puede descargarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce livre n’est pas proposé en fichier sans DRM dans un format que Folito sait lire, comme EPUB : Folito ne peut donc pas le télécharger."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo libro non è offerto come file senza DRM in un formato che Folito può leggere, come EPUB, quindi Folito non può scaricarlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このブックは、EPUBなどFolitoで読める形式のDRMなしファイルとして提供されていないため、Folitoではダウンロードできません。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este livro não é oferecido como arquivo sem DRM em um formato que o Folito consiga ler, como EPUB, então o Folito não pode baixá-lo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此书未提供 Folito 能读取格式（如 EPUB）的无 DRM 文件，因此 Folito 无法下载。"
           }
         }
       }
@@ -8868,6 +9103,194 @@
         }
       }
     },
+    "“%@” is a %@ file, a format Folito can’t import yet. Convert it to EPUB, for example with Calibre, and import it again." : {
+      "comment" : "Import error for MOBI/AZW and other formats Folito recognizes but doesn't read; the placeholders are the file name and the format (MOBI/AZW, FB2, ...)",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@“ ist eine %2$@-Datei, ein Format, das Folito noch nicht importieren kann. Wandle sie in EPUB um, zum Beispiel mit Calibre, und importiere sie erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” es un archivo %2$@, un formato que Folito aún no puede importar. Conviértelo a EPUB, por ejemplo con Calibre, e impórtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » est un fichier %2$@, un format que Folito ne peut pas encore importer. Convertissez-le en EPUB, par exemple avec Calibre, puis importez-le à nouveau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” è un file %2$@, un formato che Folito non può ancora importare. Convertilo in EPUB, ad esempio con Calibre, e importalo di nuovo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%1$@」は%2$@ファイルです。この形式はまだFolitoで読み込めません。Calibreなどを使ってEPUBに変換してから、もう一度読み込んでください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” é um arquivo %2$@, um formato que o Folito ainda não pode importar. Converta-o para EPUB, por exemplo com o Calibre, e importe-o novamente."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@”是 %2$@ 文件，Folito 暂时无法导入这种格式。请先将其转换为 EPUB（例如使用 Calibre），然后重新导入。"
+          }
+        }
+      }
+    },
+    "“%@” is a %@ file. Folito can’t import it: its pages have a fixed layout that can’t be reflowed for Apple Watch." : {
+      "comment" : "Import error for PDF, comics and DjVu; the placeholders are the file name and the format (PDF, CBZ/CBR, DjVu)",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@“ ist eine %2$@-Datei. Folito kann sie nicht importieren: Ihre Seiten haben ein festes Layout, das sich für die Apple Watch nicht neu umbrechen lässt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” es un archivo %2$@. Folito no puede importarlo: sus páginas tienen un diseño fijo que no se puede adaptar al Apple Watch."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » est un fichier %2$@. Folito ne peut pas l’importer : ses pages ont une mise en page fixe qui ne peut pas être adaptée à l’Apple Watch."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” è un file %2$@. Folito non può importarlo: le sue pagine hanno un layout fisso che non può essere adattato ad Apple Watch."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%1$@」は%2$@ファイルです。ページのレイアウトが固定されていてApple Watch用に再配置できないため、Folitoでは読み込めません。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” é um arquivo %2$@. O Folito não pode importá-lo: suas páginas têm um layout fixo que não pode ser adaptado para o Apple Watch."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@”是 %2$@ 文件。其页面为固定版式，无法为 Apple Watch 重新排版，因此 Folito 无法导入。"
+          }
+        }
+      }
+    },
+    "“%@” is damaged or incomplete. Try downloading or exporting the book again." : {
+      "comment" : "Import error for an archive (TXTZ, ...) that can't be read; the placeholder is the file name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist beschädigt oder unvollständig. Lade oder exportiere das Buch erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” está dañado o incompleto. Vuelve a descargar o exportar el libro."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » est endommagé ou incomplet. Essayez de télécharger ou d’exporter à nouveau le livre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” è danneggiato o incompleto. Prova a scaricare o esportare di nuovo il libro."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」は破損しているか、不完全です。ブックをもう一度ダウンロードまたは書き出してください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” está danificado ou incompleto. Tente baixar ou exportar o livro novamente."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”已损坏或不完整。请尝试重新下载或导出该图书。"
+          }
+        }
+      }
+    },
+    "“%@” is empty." : {
+      "comment" : "Import error; the placeholder is the file name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist leer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” está vacío."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » est vide."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” è vuoto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」は空です。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” está vazio."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”是空的。"
+          }
+        }
+      }
+    },
     "“%@” is incomplete: part of the book is missing from the file. Try downloading it again." : {
       "comment" : "Import error; the placeholder is the file name",
       "localizations" : {
@@ -8915,6 +9338,53 @@
         }
       }
     },
+    "“%@” is protected with DRM, so Folito can’t read it. Only DRM-free books can be imported." : {
+      "comment" : "Import error; the placeholder is the file name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist mit DRM geschützt, daher kann Folito es nicht lesen. Nur Bücher ohne DRM können importiert werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” está protegido con DRM, así que Folito no puede leerlo. Solo se pueden importar libros sin DRM."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » est protégé par DRM : Folito ne peut donc pas le lire. Seuls les livres sans DRM peuvent être importés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” è protetto da DRM, quindi Folito non può leggerlo. Si possono importare solo libri senza DRM."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」はDRMで保護されているため、Folitoでは読めません。読み込めるのはDRMなしのブックだけです。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” é protegido por DRM, então o Folito não pode lê-lo. Só é possível importar livros sem DRM."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”受 DRM 保护，因此 Folito 无法读取。只能导入无 DRM 的图书。"
+          }
+        }
+      }
+    },
     "“%@” is too large to convert for Apple Watch. Try a smaller edition of the book, for example one without images." : {
       "comment" : "Import error; the placeholder is the file name",
       "localizations" : {
@@ -8958,6 +9428,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@”太大，无法为 Apple Watch 转换。请尝试该书较小的版本，例如不含图片的版本。"
+          }
+        }
+      }
+    },
+    "“%@” isn’t a book in a format Folito can read, such as EPUB or plain text." : {
+      "comment" : "Import error for a file that is no known book format; the placeholder is the file name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist kein Buch in einem Format, das Folito lesen kann, etwa EPUB oder reiner Text."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” no es un libro en un formato que Folito pueda leer, como EPUB o texto sin formato."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n’est pas un livre dans un format que Folito sait lire, comme EPUB ou texte brut."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” non è un libro in un formato che Folito può leggere, come EPUB o testo semplice."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」は、EPUBやプレーンテキストなど、Folitoで読める形式のブックではありません。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” não é um livro em um formato que o Folito consiga ler, como EPUB ou texto simples."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”不是 Folito 能读取的格式（如 EPUB 或纯文本）的图书。"
           }
         }
       }
@@ -18903,100 +19420,6 @@
         }
       }
     },
-    "Not available as EPUB" : {
-      "comment" : "Catalogs: caption on a book the catalog offers only in other formats or with DRM",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nicht als EPUB verfügbar"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No disponible en EPUB"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non disponible en EPUB"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non disponibile in EPUB"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "EPUBでは入手できません"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Não disponível em EPUB"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无 EPUB 格式"
-          }
-        }
-      }
-    },
-    "This book isn’t offered as a DRM-free EPUB file, so Folito can’t download it." : {
-      "comment" : "Catalog book: the catalog offers only other formats, DRM-protected files or purchases",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieses Buch wird nicht als EPUB-Datei ohne DRM angeboten, daher kann Folito es nicht laden."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este libro no se ofrece como archivo EPUB sin DRM, así que Folito no puede descargarlo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce livre n’est pas proposé en fichier EPUB sans DRM : Folito ne peut donc pas le télécharger."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questo libro non è offerto come file EPUB senza DRM, quindi Folito non può scaricarlo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このブックはDRMなしのEPUBファイルとして提供されていないため、Folitoではダウンロードできません。"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este livro não é oferecido como arquivo EPUB sem DRM, então o Folito não pode baixá-lo."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此书未提供无 DRM 的 EPUB 文件，因此 Folito 无法下载。"
-          }
-        }
-      }
-    },
     "In Your Library" : {
       "comment" : "Catalog book: the book was downloaded into the library",
       "localizations" : {
@@ -19420,53 +19843,6 @@
         }
       }
     },
-    "The catalog didn’t send an EPUB file for “%@”. The book may need a sign-in or be available only in its web page." : {
-      "comment" : "Catalog download error; the placeholder is the book title",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Katalog hat keine EPUB-Datei für „%@“ gesendet. Das Buch erfordert vielleicht eine Anmeldung oder ist nur auf seiner Webseite verfügbar."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El catálogo no ha enviado un archivo EPUB de «%@». Puede que el libro requiera iniciar sesión o solo esté disponible en su página web."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le catalogue n’a pas envoyé de fichier EPUB pour « %@ ». Le livre demande peut-être une connexion ou n’est disponible que sur sa page web."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il catalogo non ha inviato un file EPUB per “%@”. Il libro potrebbe richiedere l’accesso o essere disponibile solo nella sua pagina web."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "カタログから“%@”のEPUBファイルが送信されませんでした。このブックはサインインが必要か、Webページでのみ提供されている可能性があります。"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O catálogo não enviou um arquivo EPUB de “%@”. O livro pode exigir login ou estar disponível apenas na página web dele."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "图书目录没有发送“%@”的 EPUB 文件。此书可能需要登录，或仅在其网页上提供。"
-          }
-        }
-      }
-    },
     "“%@” is too large to download. Try another edition of the book." : {
       "comment" : "Catalog download error; the placeholder is the book title",
       "localizations" : {
@@ -19745,53 +20121,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此地址不是 OPDS 图书目录。请确认这是图书目录的地址，而不是其网页地址。"
-          }
-        }
-      }
-    },
-    "The catalog didn’t send an EPUB file." : {
-      "comment" : "Catalog error: the download is not an EPUB",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Katalog hat keine EPUB-Datei gesendet."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El catálogo no ha enviado un archivo EPUB."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le catalogue n’a pas envoyé de fichier EPUB."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il catalogo non ha inviato un file EPUB."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "カタログからEPUBファイルが送信されませんでした。"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O catálogo não enviou um arquivo EPUB."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "图书目录没有发送 EPUB 文件。"
           }
         }
       }

@@ -14,7 +14,8 @@ final class LibraryStore: ObservableObject {
     /// it out of its collections: a copy may still be in Readest (same hash), or the book may be imported again.
     @Published private(set) var collections = BookCollections()
 
-    private let parser: EPUBParsing
+    /// Every import goes through it: it detects the format (EPUB, KEPUB, TXT, TXTZ, ...) and converts the file (#162).
+    private let importer: BookImporting
     private let fm = FileManager.default
     let booksDirectory: URL
     private let indexURL: URL
@@ -37,8 +38,8 @@ final class LibraryStore: ObservableObject {
     var onBookSyncChanged: (() -> Void)?
     private var isFillingCovers = false
 
-    init(parser: EPUBParsing = EPUBParser(), rootDirectory: URL? = nil) {
-        self.parser = parser
+    init(importer: BookImporting = BookImporter(), rootDirectory: URL? = nil) {
+        self.importer = importer
         let root = rootDirectory ?? (FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Folito", isDirectory: true))
         booksDirectory = root.appendingPathComponent("Books", isDirectory: true)
@@ -51,7 +52,8 @@ final class LibraryStore: ObservableObject {
 
     func fileURL(for entry: LibraryEntry) -> URL { booksDirectory.appendingPathComponent(entry.fileName) }
 
-    /// The original EPUB of the entry, or nil for books imported before originals were kept.
+    /// The original EPUB of the entry (what Readest takes), or nil for books imported before originals were kept
+    /// and for books in other formats (their original is kept under its own extension, see `originalFileName`).
     func originalFileURL(for entry: LibraryEntry) -> URL? {
         let url = booksDirectory.appendingPathComponent(LibraryEntry.originalFileName(forHash: entry.documentHash))
         return fm.fileExists(atPath: url.path) ? url : nil
@@ -59,9 +61,10 @@ final class LibraryStore: ObservableObject {
 
     // MARK: Import
 
-    /// Accepts a URL from fileImporter / onOpenURL / share sheet. Copies it into the sandbox first.
-    /// `sampleLanguage` marks a bundled sample book (see `SampleBooks`); it goes through the same pipeline.
-    func importEPUB(from url: URL, sampleLanguage: String? = nil) {
+    /// Accepts a URL from fileImporter / onOpenURL / share sheet, in any format `BookImporter` reads. Copies it into
+    /// the sandbox first. `sampleLanguage` marks a bundled sample book (see `SampleBooks`); it goes through the same
+    /// pipeline.
+    func importBook(from url: URL, sampleLanguage: String? = nil) {
         guard let temp = copyToTemporary(url) else { return }
         Task { await runImport(temp: temp, name: url.lastPathComponent, sampleLanguage: sampleLanguage) }
     }
@@ -85,12 +88,12 @@ final class LibraryStore: ObservableObject {
               !entries.contains(where: { $0.documentHash == identity.documentHash }),
               let original = originalFileURL(for: entry),
               let temp = copyToTemporary(original, displayName: entry.title) else { return nil }
-        let parser = self.parser
+        let importer = self.importer
         let dir = booksDirectory
         let name = "\(entry.title).epub"
         let processed = await Task.detached(priority: .utility) { () -> LibraryEntry? in
             defer { try? FileManager.default.removeItem(at: temp) }
-            return try? LibraryStore.process(epub: temp, originalName: name, parser: parser, into: dir, identity: identity)
+            return try? LibraryStore.process(file: temp, originalName: name, importer: importer, into: dir, identity: identity)
         }.value
         guard var relinked = processed,
               let old = entries.firstIndex(where: { $0.documentHash == entry.documentHash }) else { return nil }
@@ -133,7 +136,9 @@ final class LibraryStore: ObservableObject {
     private func copyToTemporary(_ url: URL, displayName: String? = nil) -> URL? {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        let temp = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".epub")
+        // The copy keeps the extension (only a hint: the importer looks at the content).
+        let ext = url.pathExtension.isEmpty ? "book" : url.pathExtension
+        let temp = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + ext)
         do {
             try fm.copyItem(at: url, to: temp)
             removeInboxCopy(url)
@@ -157,12 +162,12 @@ final class LibraryStore: ObservableObject {
     private func runImport(temp: URL, name: String, sampleLanguage: String?,
                            identity: BookIdentityOverride? = nil) async -> LibraryEntry? {
         isImporting = true
-        let parser = self.parser
+        let importer = self.importer
         let dir = booksDirectory
         let outcome: Result<LibraryEntry, Error> = await Task.detached(priority: .userInitiated) {
             defer { try? FileManager.default.removeItem(at: temp) }
             do {
-                return .success(try LibraryStore.process(epub: temp, originalName: name, parser: parser, into: dir,
+                return .success(try LibraryStore.process(file: temp, originalName: name, importer: importer, into: dir,
                                                          identity: identity))
             } catch {
                 return .failure(error)
@@ -180,11 +185,13 @@ final class LibraryStore: ObservableObject {
         }
     }
 
-    /// Pure(ish) pipeline, runs off the main thread: parse -> JSON -> LZFSE -> file.
+    /// Pure(ish) pipeline, runs off the main thread: detect + convert (`BookImporter`) -> JSON -> LZFSE -> file.
+    /// `originalName` is the file name the user knows (a title when the book has none, a hint for the format).
     /// `identity` replaces the ids computed from the file (a book downloaded from Readest keeps the row's ids).
-    nonisolated static func process(epub: URL, originalName: String, parser: EPUBParsing, into dir: URL,
+    nonisolated static func process(file: URL, originalName: String, importer: BookImporting, into dir: URL,
                                     identity: BookIdentityOverride? = nil) throws -> LibraryEntry {
-        var book = try parser.process(epubAt: epub)
+        let imported = try importer.importBook(at: file, fileName: originalName)
+        var book = imported.book
         if let identity {
             book.documentHash = identity.documentHash
             if let meta = identity.metaHash, !meta.isEmpty { book.metaHash = meta }
@@ -192,21 +199,23 @@ final class LibraryStore: ObservableObject {
         let data = try BookCodec.encode(book)
         let fileName = LibraryEntry.fileName(forHash: book.documentHash)
         try data.write(to: dir.appendingPathComponent(fileName), options: .atomic)
-        // Keep the original file (same bytes, same partial MD5) so the book can be uploaded to Readest.
-        let original = dir.appendingPathComponent(LibraryEntry.originalFileName(forHash: book.documentHash))
+        // Keep the original file (same bytes, same partial MD5): an EPUB can be uploaded to Readest.
+        let original = dir.appendingPathComponent(LibraryEntry.originalFileName(forHash: book.documentHash,
+                                                                                format: imported.format))
         try? FileManager.default.removeItem(at: original)
-        try? FileManager.default.copyItem(at: epub, to: original)
-        let extras = readExtras(epub: epub, hash: book.documentHash, into: dir)
+        try? FileManager.default.copyItem(at: file, to: original)
+        // Cover thumbnails and descriptive metadata, when the format has them; otherwise the placeholder cover.
+        let hasCover = CoverStore.storeCover(imported.cover, hash: book.documentHash, in: dir)
         return LibraryEntry(
             documentHash: book.documentHash,
             title: BookDisplay.title(book.metadata.title, fallbackFileName: originalName),
-            author: BookDisplay.author(from: extras.details?.authors ?? book.metadata.authors),
+            author: BookDisplay.author(from: imported.details?.authors ?? book.metadata.authors),
             fileName: fileName, size: data.count, importedAt: Date(), sentToWatch: false,
-            metaHash: book.metaHash, hasCover: extras.hasCover, details: extras.details)
+            metaHash: book.metaHash, hasCover: hasCover, details: imported.details, format: imported.format.rawValue)
     }
 
-    /// Cover thumbnails and descriptive metadata of an EPUB (local only). A book whose metadata cannot be read
-    /// still imports; it just has no details and gets a placeholder cover.
+    /// Cover thumbnails and descriptive metadata of an EPUB (local only), for books imported before covers existed.
+    /// A book whose metadata cannot be read just has no details and gets a placeholder cover.
     nonisolated static func readExtras(epub: URL, hash: String, into dir: URL) -> (hasCover: Bool, details: EPUBDetails?) {
         guard let read = try? EPUBMetadataReader.read(epubAt: epub) else {
             CoverStore.removeCovers(hash: hash, in: dir)
@@ -371,17 +380,21 @@ final class LibraryStore: ObservableObject {
     @discardableResult
     func addSample(language: String, bundle: Bundle = .main) -> Bool {
         guard let url = SampleBooks.url(for: language, in: bundle) else { return false }
-        importEPUB(from: url, sampleLanguage: language)
+        importBook(from: url, sampleLanguage: language)
         return true
     }
 
     // MARK: Mutations
 
-    /// Removes the book from this iPhone (payload and original EPUB) and, through `onDeleted`, from the watch.
+    /// Removes the book from this iPhone (payload and original file) and, through `onDeleted`, from the watch.
     /// A copy in Readest is not touched.
     func delete(_ entry: LibraryEntry) {
         try? fm.removeItem(at: fileURL(for: entry))
         try? fm.removeItem(at: booksDirectory.appendingPathComponent(LibraryEntry.originalFileName(forHash: entry.documentHash)))
+        if !entry.bookFormat.isEPUBContainer {
+            try? fm.removeItem(at: booksDirectory.appendingPathComponent(
+                LibraryEntry.originalFileName(forHash: entry.documentHash, format: entry.bookFormat)))
+        }
         CoverStore.removeCovers(hash: entry.documentHash, in: booksDirectory)
         CoverImages.shared.invalidate(hash: entry.documentHash)
         entries.removeAll { $0.id == entry.id }

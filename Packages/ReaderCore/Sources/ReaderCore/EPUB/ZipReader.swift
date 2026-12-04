@@ -71,6 +71,12 @@ struct ZipReader {
 
     func contains(_ path: String) -> Bool { resolve(path) != nil }
 
+    /// The normalized paths of every file entry, sorted (format detection looks at what the archive holds).
+    var paths: [String] { entries.keys.sorted() }
+
+    /// Declared uncompressed size of an entry, nil when it is not in the archive.
+    func size(of path: String) -> UInt64? { resolve(path)?.uncompressedSize }
+
     private func resolve(_ path: String) -> Entry? {
         if let e = entries[path] { return e }
         if let real = lowercased[path.lowercased()] { return entries[real] }

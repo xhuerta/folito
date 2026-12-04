@@ -25,6 +25,25 @@ final class PresentationTests: XCTestCase {
                        UserFacingError.importFailed(fileName: "b.epub", error: EPUBError.archiveTooLarge).message)
     }
 
+    func testFormatsFolitoCantImportSaySo() {
+        func message(_ error: BookImportError) -> String {
+            UserFacingError.importFailed(fileName: "Book.x", error: error).message
+        }
+        XCTAssertTrue(message(.unsupportedFormat(.pdf)).contains("PDF"))
+        XCTAssertTrue(message(.unsupportedFormat(.pdf)).contains("fixed layout"))
+        XCTAssertTrue(message(.unsupportedFormat(.mobi)).contains("MOBI/AZW"))
+        XCTAssertTrue(message(.unsupportedFormat(.mobi)).contains("Convert it to EPUB"))
+        XCTAssertTrue(message(.formatNotImportable(.fb2)).contains("FB2"))
+        XCTAssertTrue(message(.drmProtected).contains("DRM"))
+        let all: [BookImportError] = [.unsupportedFormat(.pdf), .unsupportedFormat(.mobi), .drmProtected, .unrecognizedFormat,
+                                      .emptyFile, .noText, .damagedFile, .fileTooLarge]
+        let messages = all.map(message)
+        XCTAssertEqual(Set(messages).count, messages.count)
+        XCTAssertTrue(messages.allSatisfy { $0.contains("Book.x") })
+        XCTAssertEqual(UserFacingError.importFailed(fileName: "Book.x", error: BookImportError.drmProtected).title,
+                       "Couldn’t Import Book")
+    }
+
     func testDiskFullAndUnknownImportErrors() {
         let full = UserFacingError.importFailed(fileName: "b.epub", error: CocoaError(.fileWriteOutOfSpace))
         XCTAssertTrue(full.message.contains("storage"), full.message)

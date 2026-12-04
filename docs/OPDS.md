@@ -40,13 +40,16 @@ like any EPUB the user imports.
   authors, summary (else content; HTML and XHTML become plain text), publisher, year (`dcterms:issued`, else
   `published`), language, cover (`http://opds-spec.org/image`, older `/cover`) and thumbnail (`/image/thumbnail`,
   `media:thumbnail`).
-- **Which file.** The first link, in the catalog's order, that is `application/epub+zip` with the rel
-  `http://opds-spec.org/acquisition`, `…/acquisition/open-access` or `enclosure`, and no `opds:indirectAcquisition`.
-  Skipped: other formats (kepub, PDF, Kindle, HTML), DRM licences (Adobe ACSM, Readium LCP), indirect acquisitions,
-  `buy`, `borrow`, `subscribe` and `sample`. Catalogs list their recommended edition first (Standard Ebooks'
-  "Recommended compatible epub", Project Gutenberg's EPUB3). A book without such a link says so and offers no
-  Download. The downloaded bytes must start with a ZIP signature (an HTML login page is reported as such), at most
-  200 MB.
+- **Which file.** A link with the rel `http://opds-spec.org/acquisition`, `…/acquisition/open-access` or
+  `enclosure`, and no `opds:indirectAcquisition`, in a format Folito imports, preferring EPUB, then KEPUB
+  (`application/kepub+zip`), then plain text (`text/plain`) (#162; `OPDSAcquisitionPolicy.formatPreference`, which
+  already lists FB2 and HTML: they are taken as soon as their importers are registered in `BookImporter`). Within
+  one format, the first link in the catalog's order (catalogs list their recommended edition first: Standard
+  Ebooks' "Recommended compatible epub", Project Gutenberg's EPUB3). Skipped: other formats (PDF, Kindle, comics),
+  DRM licences (Adobe ACSM, Readium LCP), indirect acquisitions, `buy`, `borrow`, `subscribe` and `sample`. A book
+  without such a link shows "Not available in a supported format" and offers no Download; the book screen shows
+  the format it downloads. The downloaded bytes must look like the format (a ZIP for EPUB and KEPUB, text that is
+  not a web page for TXT; an HTML login page is reported as such), at most 200 MB.
 - **Pagination.** `rel="next"` is followed only when the user taps *Load More*; entries already shown are not
   repeated, and a page that points to itself ends the list.
 

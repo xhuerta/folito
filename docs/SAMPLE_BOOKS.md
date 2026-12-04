@@ -2,7 +2,7 @@
 
 The iPhone app bundles one small EPUB per app language (`iOSApp/Resources/SampleBooks/sample-<lang>.epub`), so a new user, or App Review, can see a book reach the watch within seconds: **Add a Sample Book** on the welcome tour's "Try It Now" page, or in the empty Library. The sample is chosen by the app's current language (`SampleBooks.preferredLanguage`), with English as the fallback (also for Traditional Chinese, which the app is not localized into).
 
-A sample is imported through the normal EPUB import pipeline (`LibraryStore.addSample` calls `importEPUB`), so it is converted and sent to the watch exactly like the user's own books. The library entry records `sampleLanguage`, which shows a **Sample** badge on the row; otherwise it is an ordinary book and can be deleted like any other.
+A sample is imported through the normal EPUB import pipeline (`LibraryStore.addSample` calls `importBook`), so it is converted and sent to the watch exactly like the user's own books. The library entry records `sampleLanguage`, which shows a **Sample** badge on the row; otherwise it is an ordinary book and can be deleted like any other.
 
 ## Building
 

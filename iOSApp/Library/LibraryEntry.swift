@@ -48,8 +48,17 @@ struct LibraryEntry: Codable, Identifiable, Equatable, Sendable {
     /// seen yet. Optional, so libraries saved before they existed decode unchanged.
     var lastReadAt: Date? = nil
     var lastReadFraction: Double? = nil
+    /// The format the book was imported from (`BookFormat` raw value, #162); nil for books imported before other
+    /// formats existed, which are all EPUB. A string, so a library written by a newer build still decodes.
+    var format: String? = nil
 
     var isSample: Bool { sampleLanguage != nil }
+
+    /// The format of the imported file (EPUB when unknown).
+    var bookFormat: BookFormat { format.flatMap(BookFormat.init(rawValue:)) ?? .epub }
+
+    /// Readest takes EPUB files only: books in other formats are not offered for upload.
+    var canUploadToReadest: Bool { bookFormat.isEPUBContainer }
 
     /// Whether the book's progress may sync at all (its switch; on by default).
     var syncsProgress: Bool { syncSwitch?.isOn ?? true }
@@ -79,6 +88,11 @@ struct LibraryEntry: Codable, Identifiable, Equatable, Sendable {
     static func fileName(forHash hash: String) -> String { "\(hash).wrbook" }
     /// The original EPUB, kept next to the payload so the book can be uploaded to Readest byte for byte.
     static func originalFileName(forHash hash: String) -> String { "\(hash).epub" }
+
+    /// The original file of a book in `format`: `<hash>.epub` for EPUB and KEPUB, `<hash>.txt` for TXT, ...
+    static func originalFileName(forHash hash: String, format: BookFormat) -> String {
+        "\(hash).\(format.fileExtension)"
+    }
 }
 
 /// Pure helpers for presenting metadata.

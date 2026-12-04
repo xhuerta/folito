@@ -245,16 +245,17 @@ final class CatalogStore: ObservableObject {
 
     // MARK: Downloads
 
-    /// Downloads the entry's EPUB and imports it through the normal pipeline; the library then sends it to the
-    /// watch as usual.
+    /// Downloads the entry in the preferred format Folito reads (`OPDSEntry.downloadLink`: EPUB, else KEPUB, else
+    /// TXT, ...) and imports it through the normal pipeline; the library then sends it to the watch as usual.
     func download(_ entry: OPDSEntry, into library: LibraryStore) async {
-        guard let link = entry.epubLink, !downloading.contains(entry.id) else { return }
+        guard let link = entry.downloadLink, !downloading.contains(entry.id) else { return }
         downloading.insert(entry.id)
         defer { downloading.remove(entry.id) }
-        let fileName = Self.fileName(for: entry)
+        let format = OPDSAcquisitionPolicy.format(of: link) ?? .epub
+        let fileName = Self.fileName(for: entry, format: format)
         do {
             let data = try await client.download(link)
-            let temp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".epub")
+            let temp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + format.fileExtension)
             try data.write(to: temp, options: .atomic)
             defer { try? FileManager.default.removeItem(at: temp) }
             if await library.importDownloaded(from: temp, fileName: fileName) != nil {
@@ -286,11 +287,13 @@ final class CatalogStore: ObservableObject {
         return image
     }
 
-    /// "Pride and Prejudice.epub": the title without characters a file name cannot hold.
-    nonisolated static func fileName(for entry: OPDSEntry) -> String {
+    /// "Pride and Prejudice.epub": the title without characters a file name cannot hold, with the extension of the
+    /// downloaded format (`.kepub.epub` for KEPUB, so the importer knows it).
+    nonisolated static func fileName(for entry: OPDSEntry, format: BookFormat = .epub) -> String {
         let cleaned = entry.title.components(separatedBy: CharacterSet(charactersIn: "/\\:?%*|\"<>"))
             .joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
-        return (cleaned.isEmpty ? "Book" : String(cleaned.prefix(120))) + ".epub"
+        let ext = format == .kepub ? ".kepub.epub" : "." + format.fileExtension
+        return (cleaned.isEmpty ? "Book" : String(cleaned.prefix(120))) + ext
     }
 }
 

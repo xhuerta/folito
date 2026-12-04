@@ -26,9 +26,12 @@ struct UserFacingError: Equatable, Identifiable {
                             comment: "Alert message when the system file picker fails"))
     }
 
-    /// Converting the EPUB failed.
+    /// Converting the book failed, or its format can't be imported (#162).
     static func importFailed(fileName: String, error: Error) -> UserFacingError {
         let title = String(localized: "Couldn’t Import Book", comment: "Alert title: converting an EPUB failed")
+        if let e = error as? BookImportError {
+            return UserFacingError(title: title, message: importMessage(e, fileName: fileName))
+        }
         if let e = error as? EPUBError {
             switch e {
             case .invalidArchive, .missingContainer, .missingPackageDocument, .malformedXML:
@@ -59,6 +62,41 @@ struct UserFacingError: Equatable, Identifiable {
         return UserFacingError(title: title, message: String(
             localized: "Something went wrong while converting “\(fileName)”. Try again; if it keeps failing, the file may use a format Folito doesn’t support.",
             comment: "Generic import error; the placeholder is the file name"))
+    }
+
+    /// Why a file of a format Folito can't import (or a DRM-protected, empty or unknown file) was refused.
+    static func importMessage(_ error: BookImportError, fileName: String) -> String {
+        switch error {
+        case .unsupportedFormat(let format) where format.isFixedLayout:
+            return String(localized: "“\(fileName)” is a \(format.displayName) file. Folito can’t import it: its pages have a fixed layout that can’t be reflowed for Apple Watch.",
+                          comment: "Import error for PDF, comics and DjVu; the placeholders are the file name and the format (PDF, CBZ/CBR, DjVu)")
+        case .unsupportedFormat(let format):
+            return formatNotImportable(format.displayName, fileName: fileName)
+        case .formatNotImportable(let format):
+            return formatNotImportable(format.displayName, fileName: fileName)
+        case .drmProtected:
+            return String(localized: "“\(fileName)” is protected with DRM, so Folito can’t read it. Only DRM-free books can be imported.",
+                          comment: "Import error; the placeholder is the file name")
+        case .unrecognizedFormat:
+            return String(localized: "“\(fileName)” isn’t a book in a format Folito can read, such as EPUB or plain text.",
+                          comment: "Import error for a file that is no known book format; the placeholder is the file name")
+        case .emptyFile:
+            return String(localized: "“\(fileName)” is empty.", comment: "Import error; the placeholder is the file name")
+        case .noText:
+            return String(localized: "“\(fileName)” doesn’t contain any readable chapters.",
+                          comment: "Import error; the placeholder is the file name")
+        case .damagedFile:
+            return String(localized: "“\(fileName)” is damaged or incomplete. Try downloading or exporting the book again.",
+                          comment: "Import error for an archive (TXTZ, ...) that can't be read; the placeholder is the file name")
+        case .fileTooLarge:
+            return String(localized: "“\(fileName)” is too large to convert for Apple Watch. Try a smaller edition of the book, for example one without images.",
+                          comment: "Import error; the placeholder is the file name")
+        }
+    }
+
+    private static func formatNotImportable(_ format: String, fileName: String) -> String {
+        String(localized: "“\(fileName)” is a \(format) file, a format Folito can’t import yet. Convert it to EPUB, for example with Calibre, and import it again.",
+               comment: "Import error for MOBI/AZW and other formats Folito recognizes but doesn't read; the placeholders are the file name and the format (MOBI/AZW, FB2, ...)")
     }
 
     // MARK: Sync
@@ -180,7 +218,7 @@ struct UserFacingError: Equatable, Identifiable {
         switch error as? OPDSError {
         case .notAnEPUB?:
             return UserFacingError(title: alertTitle, message: String(
-                localized: "The catalog didn’t send an EPUB file for “\(title)”. The book may need a sign-in or be available only in its web page.",
+                localized: "The catalog didn’t send the book file for “\(title)”. The book may need a sign-in or be available only in its web page.",
                 comment: "Catalog download error; the placeholder is the book title"))
         case .tooLarge?:
             return UserFacingError(title: alertTitle, message: String(
@@ -234,7 +272,7 @@ struct UserFacingError: Equatable, Identifiable {
             return String(localized: "Folito can’t use this catalog’s search. Browse its sections instead.",
                           comment: "Catalog error: the catalog's OpenSearch description has no search Folito can use")
         case .notAnEPUB:
-            return String(localized: "The catalog didn’t send an EPUB file.", comment: "Catalog error: download is not an EPUB")
+            return String(localized: "The catalog didn’t send the book file.", comment: "Catalog error: the download is not a book file (EPUB, TXT, ...)")
         case .tooLarge:
             return String(localized: "The catalog sent more data than Folito can read.",
                           comment: "Catalog error: response too large")

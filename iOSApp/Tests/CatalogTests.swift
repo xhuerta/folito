@@ -365,6 +365,8 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(CatalogStore.fileName(for: OPDSEntry(id: "1", title: "Pride and Prejudice")), "Pride and Prejudice.epub")
         XCTAssertEqual(CatalogStore.fileName(for: OPDSEntry(id: "2", title: "AC/DC: A History?")), "AC DC  A History.epub")
         XCTAssertEqual(CatalogStore.fileName(for: OPDSEntry(id: "3", title: "///")), "Book.epub")
+        XCTAssertEqual(CatalogStore.fileName(for: OPDSEntry(id: "4", title: "Emma"), format: .txt), "Emma.txt")
+        XCTAssertEqual(CatalogStore.fileName(for: OPDSEntry(id: "5", title: "Emma"), format: .kepub), "Emma.kepub.epub")
     }
 }
 
