@@ -237,6 +237,91 @@ final class FakeClock: SyncClock, @unchecked Sendable {
     func advance(_ s: TimeInterval) { lock.lock(); t = t.addingTimeInterval(s); lock.unlock() }
 }
 
+/// Virtual clock for timer tests (issue #228). Unlike `FakeClock`, whose `sleep` returns at once, `sleep` here
+/// suspends until the test moves time past its deadline with `advance(_:)`, and throws `CancellationError` when
+/// the sleeping task is cancelled, like `Task.sleep` in `SystemSyncClock`. No timer can fire on its own, so the
+/// outcome does not depend on how fast the machine is.
+final class ManualClock: SyncClock, @unchecked Sendable {
+    private struct Sleeper {
+        let id: UUID
+        let deadline: Date
+        let continuation: CheckedContinuation<Void, Error>
+    }
+
+    private let lock = NSLock()
+    private var t = Date(timeIntervalSince1970: 1_000_000)
+    private var sleepers: [Sleeper] = []
+    private var requested: [TimeInterval] = []
+
+    func now() -> Date { lock.lock(); defer { lock.unlock() }; return t }
+
+    /// Every duration passed to `sleep`, including sleeps that were cancelled.
+    var sleeps: [TimeInterval] { lock.lock(); defer { lock.unlock() }; return requested }
+
+    /// Deadlines of the timers currently sleeping, relative to `now()`.
+    var pendingDelays: [TimeInterval] {
+        lock.lock(); defer { lock.unlock() }
+        return sleepers.map { $0.deadline.timeIntervalSince(t) }.sorted()
+    }
+
+    func sleep(seconds: TimeInterval) async throws {
+        let id = UUID()
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                register(id: id, seconds: seconds, continuation: continuation)
+            }
+        } onCancel: {
+            take(id: id)?.resume(throwing: CancellationError())
+        }
+    }
+
+    /// Moves time forward and wakes every timer whose deadline has passed.
+    func advance(_ seconds: TimeInterval) {
+        lock.lock()
+        t = t.addingTimeInterval(seconds)
+        let due = sleepers.filter { $0.deadline <= t }
+        sleepers.removeAll { $0.deadline <= t }
+        lock.unlock()
+        due.forEach { $0.continuation.resume() }
+    }
+
+    /// Waits (up to 10 s of wall-clock time, which only bounds a failing run) until `count` timers sleep.
+    func waitForSleepers(_ count: Int, file: StaticString = #filePath, line: UInt = #line) async {
+        await waitUntil("\(count) timer(s) sleeping on the clock", file: file, line: line) {
+            self.pendingDelays.count == count
+        }
+    }
+
+    private func register(id: UUID, seconds: TimeInterval, continuation: CheckedContinuation<Void, Error>) {
+        lock.lock()
+        requested.append(seconds)
+        // Checked under the lock: a cancel that lands after this check finds the sleeper in `take`.
+        if Task.isCancelled { lock.unlock(); continuation.resume(throwing: CancellationError()); return }
+        if seconds <= 0 { lock.unlock(); continuation.resume(); return }
+        sleepers.append(Sleeper(id: id, deadline: t.addingTimeInterval(seconds), continuation: continuation))
+        lock.unlock()
+    }
+
+    private func take(id: UUID) -> CheckedContinuation<Void, Error>? {
+        lock.lock(); defer { lock.unlock() }
+        guard let index = sleepers.firstIndex(where: { $0.id == id }) else { return nil }
+        return sleepers.remove(at: index).continuation
+    }
+}
+
+/// Polls `condition` until it holds. The 10 s wall-clock limit only decides how long a broken run waits before
+/// failing; with `ManualClock` it never changes what a passing run observes.
+func waitUntil(_ what: String, file: StaticString = #filePath, line: UInt = #line,
+               _ condition: @Sendable () async -> Bool) async {
+    let deadline = Date().addingTimeInterval(10)
+    while Date() < deadline {
+        if await condition() { return }
+        await Task.yield()
+        try? await Task.sleep(nanoseconds: 1_000_000)
+    }
+    XCTFail("timed out waiting for \(what)", file: file, line: line)
+}
+
 final class FakeClient: KOSyncClientProtocol, @unchecked Sendable {
     private let lock = NSLock()
     var failures: [Error] = []
@@ -317,16 +402,46 @@ final class SyncQueueTests: XCTestCase {
         XCTAssertEqual(r.sent, ["a"]); XCTAssertEqual(client.pushed.first?.percentage, 0.4)
     }
 
+    /// Issue #228: with `FakeClock` the 5 s debounce elapsed instantly, so on a slow runner the first timer
+    /// uploaded 0.1 before the second `schedule` arrived. `ManualClock` only lets time pass when the test says so.
     func testScheduleDebouncesAndRetriesInBackground() async throws {
-        let client = FakeClient(); let clock = FakeClock()
+        let client = FakeClient(); let clock = ManualClock()
         client.failures = [KOSyncError.offline]
         let q = SyncQueue(connector: KOSyncConnector(client: client), clock: clock)
         await q.schedule(prog("a", 0.1))
         await q.schedule(prog("a", 0.2))
-        for _ in 0..<200 where !(await q.pending.isEmpty) { try await Task.sleep(nanoseconds: 5_000_000) }
-        let pending = await q.pending
-        XCTAssertTrue(pending.isEmpty)
+        await clock.waitForSleepers(1) // only the second debounce timer; the first was cancelled
+        XCTAssertEqual(clock.pendingDelays, [5])
+        XCTAssertTrue(client.pushed.isEmpty)
+
+        clock.advance(5) // debounce fires: the push fails offline and a 2 s backoff starts
+        await clock.waitForSleepers(1)
+        XCTAssertEqual(clock.pendingDelays, [2])
+        XCTAssertTrue(client.pushed.isEmpty)
+        let attempts = await q.pending.first?.attempts
+        XCTAssertEqual(attempts, 1)
+
+        clock.advance(2) // retry succeeds
+        await waitUntil("the queue to drain") { await q.pending.isEmpty }
         XCTAssertEqual(client.pushed.map(\.percentage), [0.2])
         XCTAssertEqual(clock.sleeps.first, 5)
+        XCTAssertTrue(clock.pendingDelays.isEmpty)
+    }
+
+    func testRescheduleRestartsTheDebounce() async {
+        let client = FakeClient(); let clock = ManualClock()
+        let q = SyncQueue(connector: KOSyncConnector(client: client), clock: clock)
+        await q.schedule(prog("a", 0.1))
+        await clock.waitForSleepers(1)
+        clock.advance(3)
+        await q.schedule(prog("a", 0.2)) // 3 s into the first window: restarts it
+        await clock.waitForSleepers(1)
+        XCTAssertEqual(clock.pendingDelays, [5])
+        clock.advance(3) // 6 s after the first call, 3 s after the second: nothing is sent yet
+        XCTAssertEqual(clock.pendingDelays, [2])
+        XCTAssertTrue(client.pushed.isEmpty)
+        clock.advance(2)
+        await waitUntil("the queue to drain") { await q.pending.isEmpty }
+        XCTAssertEqual(client.pushed.map(\.percentage), [0.2])
     }
 }
