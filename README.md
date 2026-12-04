@@ -323,8 +323,10 @@ before this need to be imported again to get their pictures.
 
 - From the iPhone: open an `.epub` with "Open in Folito" (share sheet in Files, Safari, etc.) or use the import button in the app. The app transfers them to the watch.
 - Supported formats: **EPUB**, **KEPUB** (`.kepub.epub`, read like the same EPUB without Kobo's markup), **TXT** (UTF-8,
-  UTF-16, Windows-1252 or Latin-1; paragraphs and chapter headings are detected) and **TXTZ** (Calibre's zipped text,
-  with its title, author and cover). The format is recognized from the file's content. PDF, comics (CBZ/CBR), DjVu,
+  UTF-16, Windows-1252 or Latin-1; paragraphs and chapter headings are detected), **TXTZ** (Calibre's zipped text,
+  with its title, author and cover), **HTML** (`.html`, `.htm`, `.xhtml`: sloppy HTML is read leniently, chapters
+  start at `<h1>`/`<h2>` headings, footnote links become notes) and **HTMLZ** (Calibre's zipped HTML, with its title,
+  author, cover and pictures). The format is recognized from the file's content. PDF, comics (CBZ/CBR), DjVu,
   MOBI/AZW and DRM-protected files are refused with a message saying why (#162).
 - If the watch app wasn't installed yet, nothing is lost: sync settings and pending books are resent automatically when the session activates, the watch app is installed, connectivity changes or you open the iPhone app. The watch reports which books it has, so missing ones are resent.
 - The app exposes its Documents folder in the Files app (`UIFileSharingEnabled`).
@@ -401,7 +403,8 @@ The whole process (build, sign with cloud signing and upload to TestFlight) runs
 - The app doesn't use iCloud because of the free-account restriction. Its only App Group (watch app and complications) can be turned off for a free account, which leaves the complications on their placeholder.
 - DRM-protected books are not supported, nor are PDF, comics, DjVu and (for now) MOBI/AZW files.
 - TXT books have no KOReader-compatible XPointers (KOReader lays out plain text differently): their progress syncs with
-  KOReader / Readest by percentage.
+  KOReader / Readest by percentage. The same goes for HTML and HTMLZ books, which Folito cuts into chapters at their
+  headings while KOReader reads them as one document.
 
 ## Development
 
