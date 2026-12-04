@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">
+<description><title-info>
+  <author><first-name>Анна</first-name><last-name>Пример</last-name></author>
+  <book-title>Маяк</book-title><lang>ru</lang><sequence name="Морские рассказы" number="1"/>
+ </title-info></description>
+<body>
+ <section><title><p>Глава первая</p></title>
+  <p>Ночь была тихой.<a l:href="#n1" type="note">1</a> Смотритель зажёг огонь.</p></section>
+ <section><title><p>Глава вторая</p></title><p>Утром пришёл корабль.</p></section>
+</body>
+<body name="notes"><section id="n1"><title><p>1</p></title><p>Примечание о ночи.</p></section></body>
+
+</FictionBook>

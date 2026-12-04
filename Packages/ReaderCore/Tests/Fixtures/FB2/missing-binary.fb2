@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">
+<description><title-info><book-title>Gaps</book-title><coverpage><image l:href="#nope.jpg"/></coverpage></title-info></description>
+<body><section><p>Before.<a l:href="#n9" type="note">9</a></p><image l:href="#gone.png" alt="A lost drawing"/><image l:href="#gone2.png"/><p>See <a l:href="http://example.com">the site</a>.</p></section></body>
+
+</FictionBook>

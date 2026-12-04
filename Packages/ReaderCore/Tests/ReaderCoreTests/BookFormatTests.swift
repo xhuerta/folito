@@ -93,7 +93,7 @@ final class BookFormatTests: XCTestCase {
         XCTAssertEqual(BookImporter.title(fromFileName: "Harbour.kepub.epub"), "Harbour")
         XCTAssertEqual(BookImporter.title(fromFileName: "Harbour.txt"), "Harbour")
         XCTAssertNil(BookImporter.title(fromFileName: ".txt"))
-        XCTAssertEqual(BookImporter.supportedFormats, [.epub, .kepub, .txt, .txtz])
+        XCTAssertTrue(BookImporter.supportedFormats.isSuperset(of: [.epub, .kepub, .txt, .txtz]))
     }
 
     // MARK: - Refused files
@@ -394,7 +394,7 @@ final class BookFormatTests: XCTestCase {
         XCTAssertEqual(OPDSAcquisitionPolicy.preferredDownload(in: [txt, kepub, mobi, epub]), epub)
         XCTAssertEqual(OPDSAcquisitionPolicy.preferredDownload(in: [txt, mobi, kepub]), kepub)
         XCTAssertEqual(OPDSAcquisitionPolicy.preferredDownload(in: [pdf, txt, mobi]), txt)
-        XCTAssertEqual(OPDSAcquisitionPolicy.preferredDownload(in: [fb2, txt]), txt, "FB2 is not imported yet")
+        XCTAssertEqual(OPDSAcquisitionPolicy.preferredDownload(in: [txt, fb2]), fb2, "FB2 is preferred over TXT")
         XCTAssertEqual(OPDSAcquisitionPolicy.preferredDownload(in: [txt, fb2], supported: [.fb2, .txt]), fb2)
         XCTAssertNil(OPDSAcquisitionPolicy.preferredDownload(in: [pdf, mobi]))
         // Licences, loans and purchases stay out, whatever the format.

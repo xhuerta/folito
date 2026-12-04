@@ -9,6 +9,8 @@ enum BookContentTypes {
     /// `.kepub` (a `.kepub.epub` is an EPUB already).
     static let kepub = UTType("com.kobo.kepub") ?? UTType(filenameExtension: "kepub") ?? .data
     static let txtz = UTType("com.calibre-ebook.txtz") ?? UTType(filenameExtension: "txtz") ?? .data
+    static let fb2 = UTType("org.fictionbook.fb2") ?? UTType(filenameExtension: "fb2") ?? .xml
+    static let fbz = UTType("org.fictionbook.fbz") ?? UTType(filenameExtension: "fbz") ?? .data
 
-    static let importable: [UTType] = [epub, kepub, .plainText, txtz]
+    static let importable: [UTType] = [epub, kepub, .plainText, txtz, fb2, fbz]
 }

@@ -324,14 +324,16 @@ before this need to be imported again to get their pictures.
 - From the iPhone: open an `.epub` with "Open in Folito" (share sheet in Files, Safari, etc.) or use the import button in the app. The app transfers them to the watch.
 - Supported formats: **EPUB**, **KEPUB** (`.kepub.epub`, read like the same EPUB without Kobo's markup), **TXT** (UTF-8,
   UTF-16, Windows-1252 or Latin-1; paragraphs and chapter headings are detected) and **TXTZ** (Calibre's zipped text,
-  with its title, author and cover). The format is recognized from the file's content. PDF, comics (CBZ/CBR), DjVu,
+  with its title, author and cover) and **FB2** / **FBZ** (FictionBook, also `.fb2.zip`; UTF-8, Windows-1251 or
+  KOI8-R; title, authors, series, annotation and cover, the nested sections as the table of contents, poems,
+  epigraphs, pictures, and notes that open in place). The format is recognized from the file's content. PDF, comics (CBZ/CBR), DjVu,
   MOBI/AZW and DRM-protected files are refused with a message saying why (#162).
 - If the watch app wasn't installed yet, nothing is lost: sync settings and pending books are resent automatically when the session activates, the watch app is installed, connectivity changes or you open the iPhone app. The watch reports which books it has, so missing ones are resent.
 - The app exposes its Documents folder in the Files app (`UIFileSharingEnabled`).
 - From an OPDS catalog: **+ › Catalogs** in the Library lists Standard Ebooks (new releases) and Project Gutenberg, and
   catalogs you add by address (Calibre, Calibre-Web, Kavita, Komga…, with an optional user name and password kept in
   the iPhone Keychain and sent only to that server over https). Catalogs are contacted only when you open
-  them; *Download* takes the catalog's DRM-free EPUB (else KEPUB, else TXT) and imports it like any other file. See
+  them; *Download* takes the catalog's DRM-free EPUB (else KEPUB, else FB2, else TXT) and imports it like any other file. See
   [docs/OPDS.md](docs/OPDS.md).
 
 ### Covers and book details
@@ -400,8 +402,8 @@ The whole process (build, sign with cloud signing and upload to TestFlight) runs
 - If the remote XPointer can't be resolved (for example, the book reflows differently), the progress **percentage** is used instead.
 - The app doesn't use iCloud because of the free-account restriction. Its only App Group (watch app and complications) can be turned off for a free account, which leaves the complications on their placeholder.
 - DRM-protected books are not supported, nor are PDF, comics, DjVu and (for now) MOBI/AZW files.
-- TXT books have no KOReader-compatible XPointers (KOReader lays out plain text differently): their progress syncs with
-  KOReader / Readest by percentage.
+- TXT and FB2 books have no KOReader-compatible XPointers (KOReader lays these formats out differently): their
+  progress syncs with KOReader / Readest by percentage.
 
 ## Development
 

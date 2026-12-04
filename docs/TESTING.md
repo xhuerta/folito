@@ -265,6 +265,19 @@ texts are made for the tests). Covered:
 - **OPDS**: format preference EPUB > KEPUB > TXT among supported formats, FB2 taken only once supported, DRM and
   purchase links skipped; a TXT download accepted, an HTML page in its place refused (`OPDSTests`).
 
+### FB2 / FBZ (`FB2ImportTests`, always run)
+
+Fixtures in `Packages/ReaderCore/Tests/Fixtures/FB2`, written by `scripts/make_fb2_fixtures.py` (all texts made for the
+tests). Covered: description (title, authors with first / middle / last name and nickname, translator, series, language,
+annotation, publisher, year, ISBN), the coverpage binary as the cover (not repeated in the text), nested sections as
+chapters and a nested TOC, `<emphasis>` / `<strong>` spans, epigraph, cite, subtitle, `<empty-line/>`, a poem (one block
+per stanza), a picture in the text (type sniffed from the bytes, a 200x4 rule left out as decoration), notes (`type="note"`
+links into `<body name="notes">` become footnotes; that body leaves the flow; an unreferenced notes body stays readable),
+encodings (UTF-8, Windows-1251, KOI8-R, no declaration, Windows-1251 mislabelled as UTF-8), `.fbz` and `.fb2.zip`
+(same book as the `.fb2`), and bad input: no description (title from the file name), missing binaries and note targets,
+malformed XML (read leniently), no text, a truncated FBZ, truncated and byte-flipped copies, 5000 nested sections. Every
+block's XPointer resolves back to it.
+
 ## Remaining gaps
 
 - Not run against KOReader/crengine itself (no device/emulator): xpointer *fidelity* (e.g. `tbody` insertion, how crengine
