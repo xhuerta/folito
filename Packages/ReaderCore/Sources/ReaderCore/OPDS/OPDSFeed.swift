@@ -109,8 +109,12 @@ public struct OPDSEntry: Sendable, Hashable, Identifiable, Codable {
     /// A book when it has any acquisition link (or nothing to navigate to), navigation otherwise.
     public var kind: Kind { acquisitions.isEmpty && navigationURL != nil ? .navigation : .book }
 
-    /// The download Folito uses: the first DRM-free EPUB that is free to take (see `OPDSAcquisitionPolicy`).
+    /// The first DRM-free EPUB that is free to take (see `OPDSAcquisitionPolicy`).
     public var epubLink: OPDSLink? { OPDSAcquisitionPolicy.preferredEPUB(in: acquisitions) }
+
+    /// The download Folito uses: the DRM-free, free link of the most preferred format Folito imports (#162),
+    /// nil when the catalog offers the book in no such format.
+    public var downloadLink: OPDSLink? { OPDSAcquisitionPolicy.preferredDownload(in: acquisitions) }
 
     /// The cover to show in a list: the thumbnail, else the full image.
     public var listImageURL: URL? { thumbnailURL ?? imageURL }
@@ -136,8 +140,32 @@ public enum OPDSAcquisitionPolicy {
     }
 
     public static func isDirectEPUB(_ link: OPDSLink) -> Bool {
-        guard let rel = link.rel, freeRels.contains(rel), link.mediaType == epubType,
-              link.indirectTypes.isEmpty else { return false }
+        isDirectDownload(link) && link.mediaType == epubType
+    }
+
+    /// The order formats are preferred in when a catalog offers several (#162): EPUB keeps the most structure
+    /// (TOC, notes, pictures), KEPUB is an EPUB with Kobo markup, FB2 and HTML keep chapters and emphasis, plain
+    /// text keeps only the words. Only formats an importer handles are taken (`BookImporter.supportedFormats`),
+    /// so a format becomes downloadable as soon as its importer is registered. Kindle formats (AZW3, MOBI) would
+    /// go after KEPUB once they can be imported.
+    public static let formatPreference: [BookFormat] = [.epub, .kepub, .fb2, .fbz, .html, .htmlz, .txt, .txtz]
+
+    /// The direct, DRM-free link of the most preferred supported format; within one format, the catalog's order.
+    public static func preferredDownload(in links: [OPDSLink],
+                                         supported: Set<BookFormat> = BookImporter.supportedFormats) -> OPDSLink? {
+        let direct = links.filter(isDirectDownload)
+        for format in formatPreference where supported.contains(format) {
+            if let link = direct.first(where: { $0.mediaType.flatMap(BookFormat.fromMediaType) == format }) { return link }
+        }
+        return nil
+    }
+
+    /// The format of a download link (from its media type), if Folito recognizes it.
+    public static func format(of link: OPDSLink) -> BookFormat? { link.mediaType.flatMap(BookFormat.fromMediaType) }
+
+    /// A plain, free download of the file itself: no licence, loan, purchase or sample.
+    public static func isDirectDownload(_ link: OPDSLink) -> Bool {
+        guard let rel = link.rel, freeRels.contains(rel), link.indirectTypes.isEmpty else { return false }
         return true
     }
 

@@ -38,6 +38,8 @@ public struct EPUBParser: EPUBParsing {
     private let xpointers: XPointerGenerating
     private let imagePreparer: ImagePreparing
     private let imageLimits: ImageLimits
+    /// KEPUB (#162): drop Kobo's `koboSpan` wrappers and column `div`s while reading the text.
+    private var stripsKoboMarkup = false
 
     /// ImageIO where it exists (the apps), otherwise pictures pass through only when already small enough.
     public static var defaultImagePreparer: ImagePreparing {
@@ -56,6 +58,14 @@ public struct EPUBParser: EPUBParsing {
         self.xpointers = xpointers
         self.imagePreparer = imagePreparer
         self.imageLimits = imageLimits
+    }
+
+    /// The same parser for KEPUB files: Kobo's markup is left out, so the book reads (and its XPointers match)
+    /// like the EPUB the KEPUB was made from.
+    public func strippingKoboMarkup() -> EPUBParser {
+        var copy = self
+        copy.stripsKoboMarkup = true
+        return copy
     }
 
     public func process(epubAt url: URL) throws -> ProcessedBook {
@@ -103,7 +113,7 @@ public struct EPUBParser: EPUBParsing {
             do { data = try zip.data(at: item.path) }
             catch EPUBError.archiveTooLarge { throw EPUBError.archiveTooLarge }
             catch { continue }  // unreadable or oversized single chapter: skip it
-            var extracted = BlockExtractor.extractLocatingAllIDs(from: data)
+            var extracted = BlockExtractor.extractLocatingAllIDs(from: data, stripsKoboMarkup: stripsKoboMarkup)
             var dropped: Set<Int> = []
             var textSeen = !documents.isEmpty
             for (bi, raw) in extracted.blocks.enumerated() {

@@ -384,6 +384,204 @@ def build_illustrated(out):
     })
 
 
+# --- Other formats (#162): KEPUB, DRM, TXT, TXTZ and files Folito refuses. Written to Fixtures/Formats. ---
+
+def write_zip(path, files, stored=()):
+    info_date = (2020, 1, 1, 0, 0, 0)
+    with zipfile.ZipFile(path, "w") as z:
+        for name, data in files.items():
+            zi = zipfile.ZipInfo(name, info_date)
+            if isinstance(data, str):
+                data = data.encode("utf-8")
+            z.writestr(zi, data, compress_type=zipfile.ZIP_STORED if name in stored else zipfile.ZIP_DEFLATED)
+
+
+def wrap(text, width=70):
+    import textwrap
+    return textwrap.fill(" ".join(text.split()), width=width)
+
+
+BOOK_CHAPTERS = [
+    ("c1", "One", "<h1>One</h1><p>The harbour was <em>quiet</em> that morning.</p><p>Gulls waited on the wall.</p>"),
+    ("c2", "Two", '<h1>Two</h1><p>Rain came in from the west.</p><h2 id="s2">The Storm</h2><p>The boats pulled at their ropes.</p>'),
+]
+
+
+def kobo(body):
+    """kepubify-style markup: each sentence of a block in a koboSpan, the body in book-columns / book-inner divs.
+    "Gulls" is split across two spans, as Kobo does at inline tags, to check that a word stays one word."""
+    import re
+    counter = [0]
+
+    def block(m):
+        counter[0] += 1
+        tag, attrs, inner = m.group(1), m.group(2), m.group(3)
+        if inner.startswith("Gulls"):
+            sentences = ["Gu", inner[2:]]
+        else:
+            sentences = re.split(r"(?<=\.) ", inner)
+        spans = "".join('<span class="koboSpan" id="kobo.%d.%d">%s%s</span>' % (
+            counter[0], k, text, " " if k < len(sentences) and not text.endswith("Gu") else "")
+            for k, text in enumerate(sentences, 1))
+        return "<%s%s>%s</%s>" % (tag, attrs, spans, tag)
+
+    body = re.sub(r'<(p|h1|h2)((?: id="[^"]+")?)>(.*?)</\1>', block, body)
+    return '<div id="book-columns"><div id="book-inner">%s</div></div>' % body
+
+
+def build_formats(root):
+    out = os.path.join(root, "Formats")
+    os.makedirs(out, exist_ok=True)
+
+    def book_files(kepub):
+        files = {
+            "OEBPS/content.opf": opf("Harbour", ["Ada Example"], "en", [(None, "harbour-1")],
+                                     [("nav", "nav.xhtml", XH, "nav")] + [(c, c + ".xhtml", XH, None) for c, _, _ in BOOK_CHAPTERS],
+                                     [(c, True) for c, _, _ in BOOK_CHAPTERS], version="3.0", toc=None),
+            "OEBPS/nav.xhtml": nav([("One", "c1.xhtml"), ("Two", "c2.xhtml"), ("The Storm", "c2.xhtml#s2")]),
+        }
+        for c, _, body in BOOK_CHAPTERS:
+            files["OEBPS/%s.xhtml" % c] = xhtml(kobo(body) if kepub else body)
+        return files
+
+    write_epub(os.path.join(out, "book.epub"), book_files(False))
+    write_epub(os.path.join(out, "book.kepub.epub"), book_files(True))
+
+    # DRM: encrypted content (Adobe ADEPT style), a rights file, and font obfuscation only (not DRM).
+    enc = ('<?xml version="1.0"?><encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" '
+           'xmlns:enc="http://www.w3.org/2001/04/xmlenc#"><enc:EncryptedData><enc:EncryptionMethod '
+           'Algorithm="%s"/><enc:CipherData><enc:CipherReference URI="%s"/></enc:CipherData></enc:EncryptedData></encryption>')
+    drm = book_files(False)
+    drm["META-INF/encryption.xml"] = enc % ("http://www.w3.org/2001/04/xmlenc#aes128-cbc", "OEBPS/c1.xhtml")
+    write_epub(os.path.join(out, "drm.epub"), drm)
+    adept = book_files(False)
+    adept["META-INF/rights.xml"] = '<?xml version="1.0"?><adept:rights xmlns:adept="http://ns.adobe.com/adept"/>'
+    write_epub(os.path.join(out, "adept.epub"), adept)
+    fonts = book_files(False)
+    fonts["META-INF/encryption.xml"] = enc % ("http://www.idpf.org/2008/embedding", "OEBPS/fonts/a.otf")
+    write_epub(os.path.join(out, "fonts.epub"), fonts)
+
+    # TXT, hard-wrapped at 70 columns with a contents list and "CHAPTER I." + title lines.
+    paras = {
+        "I": ["The harbour was quiet that morning, and the boats lay still on water the colour of slate. "
+              "Old Tomas walked the length of the wall twice before he sat down on the iron bollard by the steps.",
+              "Nobody came. The gulls waited with him, patient as clerks, and the tide turned without a sound."],
+        "II": ["By noon the wind had moved into the west. It pushed the rain ahead of it in grey curtains that "
+               "hid the lighthouse and then the far end of the wall and then the steps themselves.",
+               "The boats pulled at their ropes like dogs that have heard their names called from very far away."],
+        "III": ["In the evening the sky cleared from the edges inwards. Tomas counted the boats and found them all, "
+                "which was more than he had expected and less than he had hoped, since one of them was his brother's."],
+    }
+    titles = {"I": "THE BOAT", "II": "THE STORM", "III": "THE RETURN"}
+    lines = ["This text was written for the Folito tests, laid out like a Project Gutenberg text.", "",
+             "Title: The Small Harbour", "Author: Ada Example", "", "*** START OF THE TEXT ***", "", "", "CONTENTS", ""]
+    for n in paras:
+        lines.append("    CHAPTER %s.     %s" % (n, titles[n].title()))
+    lines += ["", ""]
+    for n, ps in paras.items():
+        lines += ["CHAPTER %s." % n, titles[n], ""]
+        for p in ps:
+            lines += [wrap(p), ""]
+        lines.append("")
+    with open(os.path.join(out, "harbour-hardwrapped.txt"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines))
+
+    def simple_text(headings, paragraphs):
+        parts = []
+        for h, ps in zip(headings, paragraphs):
+            parts += [h, ""] + [x + "\n" for x in ps]
+        return "\n".join(parts)
+
+    es = simple_text(["Capítulo 1", "Capítulo 2"],
+                     [["“Buenos días”, dijo la señora — y se marchó.", "El niño miró el mar desde la ventana."],
+                      ["Por la tarde llovió sobre el puerto.", "Nadie salió a pescar aquel día."]])
+    with open(os.path.join(out, "capitulos-cp1252-crlf.txt"), "wb") as f:
+        f.write(es.replace("\n", "\r\n").encode("cp1252"))
+    fr = simple_text(["Chapitre premier", "Chapitre II"],
+                     [["Le garçon était déjà là, près de la fenêtre.", "Il pensait à sa sœur."],
+                      ["À midi, la pluie tomba sur le port.", "Personne ne sortit ce jour-là."]])
+    with open(os.path.join(out, "chapitres-latin1.txt"), "wb") as f:
+        f.write(fr.replace("œ", "oe").encode("latin-1"))
+    with open(os.path.join(out, "chapitres-utf16le.txt"), "wb") as f:
+        f.write(b"\xff\xfe" + fr.encode("utf-16-le"))
+    de = simple_text(["Kapitel 1", "Kapitel 2"],
+                     [["Die Straße war leer und still.", "Über dem Hafen kreisten Möwen."],
+                      ["Am Abend kam der Regen.", "Niemand fuhr hinaus."]])
+    with open(os.path.join(out, "kapitel-utf16be.txt"), "wb") as f:
+        f.write(b"\xfe\xff" + de.encode("utf-16-be"))
+    it = simple_text(["Capitolo 1", "Capitolo 2"],
+                     [["La città dormiva ancora.", "Il mare era calmo."], ["Più tardi arrivò la pioggia.", "Nessuno uscì."]])
+    with open(os.path.join(out, "capitolo-utf16le-nobom.txt"), "wb") as f:
+        f.write(it.encode("utf-16-le"))
+    with open(os.path.join(out, "chapter-utf8bom.txt"), "wb") as f:
+        f.write(b"\xef\xbb\xbf" + simple_text(["Chapter 1", "Chapter 2"],
+                                               [["First words."], ["Second words."]]).encode("utf-8"))
+    zh = simple_text(["第一章 港口", "第二章 风暴"], [["港口很安静。", "海鸥在墙上等待。"], ["下午下起了雨。", "没有人出海。"]])
+    with open(os.path.join(out, "zh-chapters.txt"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(zh)
+    ja = simple_text(["第1章", "第2章"], [["港は静かだった。", "カモメが待っていた。"], ["午後、雨が降った。", "誰も海に出なかった。"]])
+    with open(os.path.join(out, "ja-chapters.txt"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(ja)
+    roman = simple_text(["I", "II", "III"], [["The first part begins here."], ["The second part."], ["The third part ends it."]])
+    with open(os.path.join(out, "roman.txt"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("A short preface before any heading.\n\n" + roman)
+    caps = simple_text(["THE FIRST MORNING", "A LETTER ARRIVES", "THE LAST EVENING"],
+                       [["It was early.", "The house was cold.", "Someone knocked."],
+                        ["The letter was short.", "It was not signed.", "She read it twice."],
+                        ["They sat outside.", "Nobody spoke.", "The lamps came on."]])
+    with open(os.path.join(out, "caps.txt"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(caps)
+    with open(os.path.join(out, "no-headings.txt"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("Just a note.\n\nWith two paragraphs, and no heading at all.\n")
+    with open(os.path.join(out, "empty.txt"), "wb") as f:
+        pass
+    with open(os.path.join(out, "blank.txt"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("   \n\n\t\n   \n")
+
+    # TXTZ: calibre layout (index.txt + metadata.opf + cover), one without metadata, one truncated.
+    meta = ('<?xml version="1.0" encoding="utf-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="2.0" '
+            'unique-identifier="uuid_id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/" '
+            'xmlns:opf="http://www.idpf.org/2007/opf"><dc:title>The Lighthouse Keeper</dc:title>'
+            '<dc:creator opf:role="aut" opf:file-as="Example, Ada">Ada Example</dc:creator>'
+            '<dc:description>&lt;p&gt;A short book about a lighthouse.&lt;/p&gt;</dc:description>'
+            '<dc:language>en</dc:language><dc:identifier id="uuid_id" opf:scheme="uuid">a1b2</dc:identifier>'
+            '<meta name="calibre:series" content="Coast"/><meta name="calibre:series_index" content="2"/>'
+            '</metadata><guide><reference type="cover" href="cover.png" title="Cover"/></guide></package>')
+    keeper = simple_text(["Chapter 1", "Chapter 2"], [["The lamp was lit at dusk."], ["The ships passed safely."]])
+    write_zip(os.path.join(out, "keeper.txtz"),
+              {"index.txt": keeper, "metadata.opf": meta, "cover.png": tiny_png(60, 90)})
+    write_zip(os.path.join(out, "plain.txtz"), {"story.txt": "Once there was a small boat.\n\nIt sailed home.\n"})
+    with open(os.path.join(out, "keeper.txtz"), "rb") as f:
+        data = f.read()
+    with open(os.path.join(out, "truncated.txtz"), "wb") as f:
+        f.write(data[: len(data) // 2])
+
+    # Formats Folito refuses, and files that are no book at all.
+    with open(os.path.join(out, "scan.pdf"), "wb") as f:
+        f.write(b"%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n")
+    mobi = bytearray(b"Harbour".ljust(32, b"\0")) + bytes(28) + b"BOOKMOBI" + bytes(40)
+    with open(os.path.join(out, "book.mobi"), "wb") as f:
+        f.write(bytes(mobi))
+    with open(os.path.join(out, "book.azw3"), "wb") as f:
+        f.write(bytes(mobi))
+    with open(os.path.join(out, "scan.djvu"), "wb") as f:
+        f.write(b"AT&TFORM\0\0\0\x20DJVUINFO" + bytes(24))
+    write_zip(os.path.join(out, "comic.cbz"), {"001.png": tiny_png(10, 15), "002.png": tiny_png(10, 15),
+                                               "003.png": tiny_png(10, 15)})
+    with open(os.path.join(out, "comic.cbr"), "wb") as f:
+        f.write(b"Rar!\x1a\x07\x00" + bytes(32))
+    with open(os.path.join(out, "book.fb2"), "w", encoding="utf-8", newline="\n") as f:
+        f.write('<?xml version="1.0" encoding="utf-8"?>\n<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0">'
+                '<description><title-info><book-title>Harbour</book-title></title-info></description>'
+                '<body><section><p>The harbour was quiet.</p></section></body></FictionBook>\n')
+    with open(os.path.join(out, "page.html"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("<!DOCTYPE html>\n<html><head><title>Harbour</title></head><body><p>The harbour.</p></body></html>\n")
+    with open(os.path.join(out, "random.bin"), "wb") as f:
+        f.write(bytes((i * 151 + 7) % 256 for i in range(4096)))
+    with open(os.path.join(out, "not-a-zip.epub"), "w", encoding="utf-8") as f:
+        f.write("This is plain text that only pretends to be an EPUB.\n")
+
+
 if __name__ == "__main__":
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, "Packages/ReaderCore/Tests/Fixtures")
@@ -392,4 +590,5 @@ if __name__ == "__main__":
     build_covers(out)
     build_toc(out)
     build_illustrated(out)
+    build_formats(out)
     print("fixtures written to", out)

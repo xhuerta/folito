@@ -1,0 +1,13 @@
+A short preface before any heading.
+
+I
+
+The first part begins here.
+
+II
+
+The second part.
+
+III
+
+The third part ends it.
