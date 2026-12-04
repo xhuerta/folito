@@ -8,6 +8,96 @@ The rules of `LISTING.md` apply here too. In particular:
 * **No third-party names.** KOReader and Readest appear only in the description, next to the "not affiliated" sentence (guideline 5.2, see `REVIEW_RISKS.md`). Say "sync" or "your sync service" instead.
 * **Limit**: 4000 characters per language.
 
+## 1.2.0 (build 53)
+
+### en-US
+
+What's new in Folito 1.2:
+• Book catalogs: browse free public-domain catalogs and download books straight to your library. You can also add any OPDS catalog, including your own server, with sign-in and search.
+• Collections: group your books your way and browse the library by collection.
+• Search your library, sort it, and browse it by author and by series.
+• Images inside the text now appear on your watch. Tap one to open it and zoom.
+• Siri and Shortcuts: say “Continue reading in Folito” to open your book where you left off.
+• Books that just arrived on your watch show a “New” badge until you open them.
+• Plus many small fixes.
+
+### es-ES
+
+Novedades en Folito 1.2:
+• Catálogos de libros: explora catálogos gratuitos de dominio público y descarga libros directamente a tu biblioteca. También puedes añadir cualquier catálogo OPDS, incluido tu propio servidor, con inicio de sesión y búsqueda.
+• Colecciones: agrupa tus libros a tu manera y explora la biblioteca por colección.
+• Busca en tu biblioteca, ordénala y explórala por autor y por serie.
+• Las imágenes dentro del texto ya aparecen en el reloj. Tócalas para abrirlas y ampliarlas.
+• Siri y Atajos: di «Seguir leyendo en Folito» para abrir tu libro donde lo dejaste.
+• Los libros recién llegados al reloj muestran la etiqueta «Nuevo» hasta que los abres.
+• Y muchos pequeños arreglos.
+
+### de-DE
+
+Neu in Folito 1.2:
+• Buchkataloge: Stöbere in kostenlosen gemeinfreien Katalogen und lade Bücher direkt in deine Bibliothek. Du kannst auch jeden OPDS-Katalog hinzufügen, auch deinen eigenen Server, mit Anmeldung und Suche.
+• Sammlungen: Ordne deine Bücher nach deinen Wünschen und durchsuche die Bibliothek nach Sammlung.
+• Durchsuche deine Bibliothek, sortiere sie und stöbere nach Autor und Reihe.
+• Bilder im Text erscheinen jetzt auf der Uhr. Tippe darauf, um sie zu öffnen und zu zoomen.
+• Siri und Kurzbefehle: Sag „In Folito weiterlesen“, um dein Buch dort zu öffnen, wo du aufgehört hast.
+• Neu auf der Uhr angekommene Bücher tragen das Etikett „Neu“, bis du sie öffnest.
+• Dazu viele kleine Verbesserungen.
+
+### fr-FR
+
+Nouveautés de Folito 1.2 :
+• Catalogues de livres : parcourez des catalogues gratuits du domaine public et téléchargez des livres directement dans votre bibliothèque. Vous pouvez aussi ajouter n’importe quel catalogue OPDS, y compris votre propre serveur, avec connexion et recherche.
+• Collections : regroupez vos livres comme vous le voulez et parcourez la bibliothèque par collection.
+• Cherchez dans votre bibliothèque, triez-la et parcourez-la par auteur et par série.
+• Les images dans le texte s’affichent désormais sur la montre. Touchez-en une pour l’ouvrir et l’agrandir.
+• Siri et Raccourcis : dites « Reprendre la lecture dans Folito » pour rouvrir votre livre là où vous l’aviez laissé.
+• Les livres tout juste arrivés sur la montre portent l’étiquette « Nouveau » jusqu’à ce que vous les ouvriez.
+• Et de nombreuses petites corrections.
+
+### it
+
+Novità di Folito 1.2:
+• Cataloghi di libri: sfoglia cataloghi gratuiti di pubblico dominio e scarica i libri direttamente nella tua libreria. Puoi anche aggiungere qualsiasi catalogo OPDS, compreso il tuo server, con accesso e ricerca.
+• Raccolte: raggruppa i tuoi libri come preferisci e sfoglia la libreria per raccolta.
+• Cerca nella libreria, ordinala e sfogliala per autore e per serie.
+• Le immagini nel testo ora compaiono sull’orologio. Toccane una per aprirla e ingrandirla.
+• Siri e Comandi rapidi: di’ «Continua a leggere in Folito» per riaprire il libro dove l’avevi lasciato.
+• I libri appena arrivati sull’orologio mostrano l’etichetta «Nuovo» finché non li apri.
+• E tante piccole correzioni.
+
+### pt-BR
+
+Novidades no Folito 1.2:
+• Catálogos de livros: explore catálogos gratuitos de domínio público e baixe livros direto para a sua biblioteca. Você também pode adicionar qualquer catálogo OPDS, inclusive o seu próprio servidor, com login e busca.
+• Coleções: agrupe seus livros do seu jeito e navegue pela biblioteca por coleção.
+• Busque na sua biblioteca, ordene-a e navegue por autor e por série.
+• As imagens dentro do texto agora aparecem no relógio. Toque em uma para abrir e ampliar.
+• Siri e Atalhos: diga “Continuar lendo no Folito” para abrir o livro onde você parou.
+• Livros que acabaram de chegar ao relógio mostram a etiqueta “Novo” até você abri-los.
+• E muitas pequenas correções.
+
+### ja
+
+Folito 1.2 の新機能:
+• ブックカタログ:無料のパブリックドメインのカタログを閲覧して、本をそのままライブラリにダウンロードできます。自分のサーバを含む任意の OPDS カタログも追加でき、サインインと検索に対応しています。
+• コレクション:本を好きなようにまとめ、コレクションごとにライブラリを閲覧できます。
+• ライブラリの検索と並べ替え、著者別・シリーズ別の閲覧に対応しました。
+• 本文中の画像が Apple Watch に表示されるようになりました。タップすると開いて拡大できます。
+• Siri とショートカット:「Folitoで読書を続ける」と言うと、前回の続きから本を開きます。
+• Apple Watch に届いたばかりの本には、開くまで「新着」ラベルが表示されます。
+• そのほか多数の細かな修正。
+
+### zh-Hans
+
+Folito 1.2 新功能:
+• 图书目录:浏览免费的公有领域图书目录,并将图书直接下载到你的书库。你还可以添加任何 OPDS 目录,包括你自己的服务器,支持登录和搜索。
+• 收藏集:按你的方式整理图书,并按收藏集浏览书库。
+• 在书库中搜索、排序,并按作者和系列浏览。
+• 正文中的图片现在会显示在手表上。轻点即可打开并放大。
+• Siri 与快捷指令:说"在Folito中继续阅读"即可从上次停下的地方打开图书。
+• 刚传到手表上的图书会显示"新"标签,直到你打开它。
+• 以及许多小修复。
+
 ## 1.1.0 (build 52)
 
 ### en-US
