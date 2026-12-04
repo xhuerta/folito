@@ -144,11 +144,12 @@ public enum OPDSAcquisitionPolicy {
     }
 
     /// The order formats are preferred in when a catalog offers several (#162): EPUB keeps the most structure
-    /// (TOC, notes, pictures), KEPUB is an EPUB with Kobo markup, FB2 and HTML keep chapters and emphasis, plain
-    /// text keeps only the words. Only formats an importer handles are taken (`BookImporter.supportedFormats`),
-    /// so a format becomes downloadable as soon as its importer is registered. Kindle formats (AZW3, MOBI) would
-    /// go after KEPUB once they can be imported.
-    public static let formatPreference: [BookFormat] = [.epub, .kepub, .fb2, .fbz, .html, .htmlz, .txt, .txtz]
+    /// (TOC, notes, pictures), KEPUB is an EPUB with Kobo markup, Kindle books (AZW3, then MOBI) keep TOC and
+    /// pictures, FB2 and HTML keep chapters and emphasis, plain text keeps only the words. Only formats an importer
+    /// handles are taken (`BookImporter.supportedFormats`), so a format becomes downloadable as soon as its
+    /// importer is registered.
+    public static let formatPreference: [BookFormat] = [.epub, .kepub, .azw3, .mobi, .fb2, .fbz, .html, .htmlz,
+                                                         .txt, .txtz]
 
     /// The direct, DRM-free link of the most preferred supported format; within one format, the catalog's order.
     public static func preferredDownload(in links: [OPDSLink],

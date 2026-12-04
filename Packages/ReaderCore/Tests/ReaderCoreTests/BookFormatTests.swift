@@ -54,7 +54,7 @@ final class BookFormatTests: XCTestCase {
             "kapitel-utf16be.txt": .book(.txt), "capitolo-utf16le-nobom.txt": .book(.txt),
             "zh-chapters.txt": .book(.txt), "blank.txt": .book(.txt), "empty.txt": .empty,
             "keeper.txtz": .book(.txtz), "plain.txtz": .book(.txtz),
-            "scan.pdf": .unsupported(.pdf), "book.mobi": .unsupported(.mobi), "book.azw3": .unsupported(.mobi),
+            "scan.pdf": .unsupported(.pdf), "book.mobi": .book(.mobi), "book.azw3": .book(.azw3),
             "scan.djvu": .unsupported(.djvu), "comic.cbz": .unsupported(.comic), "comic.cbr": .unsupported(.comic),
             "book.fb2": .book(.fb2), "page.html": .book(.html), "random.bin": .unknown,
         ]
@@ -67,7 +67,7 @@ final class BookFormatTests: XCTestCase {
         XCTAssertEqual(FormatDetector.detect(fileAt: try copy("book.epub", as: "book.txt")), .book(.epub))
         XCTAssertEqual(FormatDetector.detect(fileAt: try copy("harbour-hardwrapped.txt", as: "harbour.pdf")), .book(.txt))
         XCTAssertEqual(FormatDetector.detect(fileAt: try copy("scan.pdf", as: "scan.epub")), .unsupported(.pdf))
-        XCTAssertEqual(FormatDetector.detect(fileAt: try copy("book.mobi", as: "book.txt")), .unsupported(.mobi))
+        XCTAssertEqual(FormatDetector.detect(fileAt: try copy("book.mobi", as: "book.txt")), .book(.mobi))
         // Kobo markup is found in the content, whatever the name.
         XCTAssertEqual(FormatDetector.detect(fileAt: try copy("book.kepub.epub", as: "book.epub")), .book(.kepub))
         // ... and the name alone also marks a KEPUB.
@@ -89,29 +89,32 @@ final class BookFormatTests: XCTestCase {
         XCTAssertEqual(BookFormat.fromMediaType("text/plain; charset=utf-8"), .txt)
         XCTAssertEqual(BookFormat.fromMediaType("Application/EPUB+zip"), .epub)
         XCTAssertEqual(BookFormat.fromMediaType("application/kepub+zip"), .kepub)
-        XCTAssertNil(BookFormat.fromMediaType("application/x-mobipocket-ebook"))
+        XCTAssertEqual(BookFormat.fromMediaType("application/x-mobipocket-ebook"), .mobi)
+        XCTAssertEqual(BookFormat.fromMediaType("application/x-mobi8-ebook"), .azw3)
+        XCTAssertEqual(BookFormat.fromFileName("a.AZW3"), .azw3)
+        XCTAssertEqual(BookFormat.fromFileName("a.prc"), .mobi)
         XCTAssertEqual(BookImporter.title(fromFileName: "Harbour.kepub.epub"), "Harbour")
         XCTAssertEqual(BookImporter.title(fromFileName: "Harbour.txt"), "Harbour")
         XCTAssertNil(BookImporter.title(fromFileName: ".txt"))
-        XCTAssertEqual(BookImporter.supportedFormats, [.epub, .kepub, .txt, .txtz, .html, .htmlz, .fb2, .fbz])
+        XCTAssertEqual(BookImporter.supportedFormats, [.epub, .kepub, .txt, .txtz, .html, .htmlz, .fb2, .fbz, .mobi, .azw3])
     }
 
     // MARK: - Refused files
 
     func testUnsupportedFormatsAreRefusedClearly() {
         assertImportError("scan.pdf", .unsupportedFormat(.pdf))
-        assertImportError("book.mobi", .unsupportedFormat(.mobi))
-        assertImportError("book.azw3", .unsupportedFormat(.mobi))
         assertImportError("scan.djvu", .unsupportedFormat(.djvu))
         assertImportError("comic.cbz", .unsupportedFormat(.comic))
         assertImportError("comic.cbr", .unsupportedFormat(.comic))
         XCTAssertTrue(UnsupportedBookFormat.pdf.isFixedLayout)
         XCTAssertFalse(UnsupportedBookFormat.mobi.isFixedLayout)
+        XCTAssertTrue(UnsupportedBookFormat.printReplica.isFixedLayout)
     }
 
     func testRecognizedFormatsWithoutAnImporterAreRefused() {
         assertImportError("book.fb2", .formatNotImportable(.fb2))
         assertImportError("page.html", .formatNotImportable(.html))
+        assertImportError("book.mobi", .formatNotImportable(.mobi))
     }
 
     func testDRMIsRefusedButFontObfuscationIsNot() throws {
@@ -391,18 +394,24 @@ final class BookFormatTests: XCTestCase {
         }
         let epub = link("application/epub+zip"), kepub = link("application/kepub+zip"), txt = link("text/plain; charset=utf-8")
         let mobi = link("application/x-mobipocket-ebook"), pdf = link("application/pdf"), fb2 = link("application/x-fictionbook+xml")
+        let azw3 = link("application/x-mobi8-ebook"), html = link("text/html")
         XCTAssertEqual(OPDSAcquisitionPolicy.preferredDownload(in: [txt, kepub, mobi, epub]), epub)
         XCTAssertEqual(OPDSAcquisitionPolicy.preferredDownload(in: [txt, mobi, kepub]), kepub)
-        XCTAssertEqual(OPDSAcquisitionPolicy.preferredDownload(in: [pdf, txt, mobi]), txt)
-        XCTAssertEqual(OPDSAcquisitionPolicy.preferredDownload(in: [txt, fb2]), fb2, "FB2 is preferred over TXT")
+        // EPUB > KEPUB > AZW3 > MOBI > FB2 > HTML > TXT (#162).
+        XCTAssertEqual(OPDSAcquisitionPolicy.preferredDownload(in: [txt, html, fb2, mobi, azw3]), azw3)
+        XCTAssertEqual(OPDSAcquisitionPolicy.preferredDownload(in: [txt, html, fb2, mobi]), mobi)
+        XCTAssertEqual(OPDSAcquisitionPolicy.preferredDownload(in: [pdf, txt, mobi]), mobi)
+        XCTAssertEqual(OPDSAcquisitionPolicy.preferredDownload(in: [txt, html, fb2]), fb2, "FB2 is preferred over HTML and TXT")
+        XCTAssertEqual(OPDSAcquisitionPolicy.preferredDownload(in: [txt, html]), html)
         XCTAssertEqual(OPDSAcquisitionPolicy.preferredDownload(in: [txt, fb2], supported: [.fb2, .txt]), fb2)
-        XCTAssertNil(OPDSAcquisitionPolicy.preferredDownload(in: [pdf, mobi]))
+        XCTAssertEqual(OPDSAcquisitionPolicy.preferredDownload(in: [txt, mobi], supported: [.epub, .txt]), txt)
+        XCTAssertNil(OPDSAcquisitionPolicy.preferredDownload(in: [pdf]))
         // Licences, loans and purchases stay out, whatever the format.
         XCTAssertEqual(OPDSAcquisitionPolicy.preferredDownload(in: [
             link("application/epub+zip", indirect: ["application/vnd.adobe.adept+xml"]),
             link("application/epub+zip", rel: "http://opds-spec.org/acquisition/buy"), txt]), txt)
         XCTAssertEqual(OPDSAcquisitionPolicy.format(of: kepub), .kepub)
-        let entry = OPDSEntry(id: "x", title: "X", acquisitions: [mobi, txt])
+        let entry = OPDSEntry(id: "x", title: "X", acquisitions: [pdf, txt])
         XCTAssertNil(entry.epubLink)
         XCTAssertEqual(entry.downloadLink, txt)
     }

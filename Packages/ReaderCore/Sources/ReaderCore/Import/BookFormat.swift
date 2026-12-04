@@ -2,8 +2,8 @@ import Foundation
 
 /// A reflowable ebook format Folito recognizes (#162). Recognizing a format does not mean it can be imported:
 /// a format is importable when a `BookFormatImporter` registered with `BookImporter` handles it. The others are
-/// refused with `BookImportError.unsupportedFormat` until their importer exists (FB2 and HTML are recognized
-/// already, so a book in those formats gets a clear message instead of being read as plain text).
+/// refused with `BookImportError.formatNotImportable` (a format is recognized before its importer exists, so a book
+/// in it gets a clear message instead of being read as plain text).
 public enum BookFormat: String, Codable, Sendable, CaseIterable {
     case epub
     /// Kobo's EPUB variant (`.kepub.epub`, `.kepub`): an EPUB with `koboSpan` markup.
@@ -17,6 +17,10 @@ public enum BookFormat: String, Codable, Sendable, CaseIterable {
     case html
     /// Calibre's zipped HTML (`index.html` + `metadata.opf`).
     case htmlz
+    /// Mobipocket 6 (`.mobi`, `.prc`, `.azw`), a combined KF7 + KF8 file, or a PalmDOC text (`TEXtREAd`).
+    case mobi
+    /// KF8 only (`.azw3`).
+    case azw3
 
     /// The name shown to the user ("EPUB", "TXT"), the same in every language.
     public var displayName: String {
@@ -29,6 +33,8 @@ public enum BookFormat: String, Codable, Sendable, CaseIterable {
         case .fbz: return "FBZ"
         case .html: return "HTML"
         case .htmlz: return "HTMLZ"
+        case .mobi: return "MOBI"
+        case .azw3: return "AZW3"
         }
     }
 
@@ -54,6 +60,8 @@ public enum BookFormat: String, Codable, Sendable, CaseIterable {
         case .fbz: return ["application/x-zip-compressed-fb2", "application/fb2+zip", "application/x-fbz"]
         case .html: return ["text/html", "application/xhtml+xml"]
         case .htmlz: return ["application/htmlz", "application/x-htmlz"]
+        case .mobi: return ["application/x-mobipocket-ebook", "application/x-mobi", "application/vnd.amazon.ebook"]
+        case .azw3: return ["application/x-mobi8-ebook", "application/vnd.amazon.mobi8-ebook"]
         }
     }
 
@@ -70,6 +78,8 @@ public enum BookFormat: String, Codable, Sendable, CaseIterable {
         case "fbz": return .fbz
         case "html", "htm", "xhtml": return .html
         case "htmlz": return .htmlz
+        case "mobi", "prc", "azw": return .mobi
+        case "azw3", "kf8": return .azw3
         default: return nil
         }
     }
@@ -82,16 +92,18 @@ public enum BookFormat: String, Codable, Sendable, CaseIterable {
 }
 
 /// A format Folito recognizes but does not import: fixed-layout and image formats, which cannot be reflowed for
-/// a watch, and Kindle formats (not yet, see #162).
+/// a watch, and Kindle variants it cannot read.
 public enum UnsupportedBookFormat: String, Sendable, Equatable, CaseIterable {
     case pdf
     /// CBZ, CBR, CB7: comic archives of page images.
     case comic
     case djvu
-    /// MOBI, AZW, AZW3, PRC (PalmDOC / Mobipocket / KF8).
+    /// A Mobipocket / Kindle book in a variant Folito cannot read (an unknown text compression).
     case mobi
     /// Amazon Topaz (AZW1, TPZ).
     case topaz
+    /// Kindle Print Replica (AZW4): a PDF inside a Kindle file.
+    case printReplica
 
     public var displayName: String {
         switch self {
@@ -100,20 +112,21 @@ public enum UnsupportedBookFormat: String, Sendable, Equatable, CaseIterable {
         case .djvu: return "DjVu"
         case .mobi: return "MOBI/AZW"
         case .topaz: return "AZW (Topaz)"
+        case .printReplica: return "Print Replica (AZW4)"
         }
     }
 
     /// Pages with a fixed layout (or page images): they can never be reflowed for the watch.
-    public var isFixedLayout: Bool { self == .pdf || self == .comic || self == .djvu }
+    public var isFixedLayout: Bool { self == .pdf || self == .comic || self == .djvu || self == .printReplica }
 }
 
 /// Why a file could not be imported, before (or apart from) the format's own parse errors (`EPUBError`).
 public enum BookImportError: Error, Equatable, Sendable {
-    /// A format Folito recognizes but cannot import (PDF, comics, MOBI, ...).
+    /// A format Folito recognizes but cannot import (PDF, comics, Topaz, ...).
     case unsupportedFormat(UnsupportedBookFormat)
     /// A reflowable format Folito recognizes but has no importer for yet (FB2, HTML until their importers land).
     case formatNotImportable(BookFormat)
-    /// The book is DRM-protected (Adobe ADEPT, Apple FairPlay, encrypted EPUB content, ...).
+    /// The book is DRM-protected (Adobe ADEPT, Apple FairPlay, encrypted EPUB content, encrypted Kindle books, ...).
     case drmProtected
     /// Not a book in any format Folito knows (random bytes, an unknown archive, ...).
     case unrecognizedFormat
