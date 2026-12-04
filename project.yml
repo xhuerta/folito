@@ -81,7 +81,7 @@ targets:
         # App Store Connect requires this key whenever CFBundleDocumentTypes is declared (ITMS-90737).
         LSSupportsOpeningDocumentsInPlace: false
         # The formats BookImporter reads (#162); keep in sync with iOSApp/Library/BookContentTypes.swift.
-        # A .kepub.epub file is an EPUB; .kepub and .txtz get imported type declarations below.
+        # A .kepub.epub file is an EPUB; .kepub, .htmlz and .txtz get imported type declarations below.
         CFBundleDocumentTypes:
           - CFBundleTypeName: EPUB Document
             CFBundleTypeRole: Viewer
@@ -93,6 +93,17 @@ targets:
             LSHandlerRank: Alternate
             LSItemContentTypes:
               - com.kobo.kepub
+          - CFBundleTypeName: HTML Book
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.html
+              - public.xhtml
+          - CFBundleTypeName: HTMLZ Document
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - com.calibre-ebook.htmlz
           - CFBundleTypeName: Plain Text Book
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
@@ -124,6 +135,14 @@ targets:
                 - kepub
               public.mime-type:
                 - application/kepub+zip
+          - UTTypeIdentifier: com.calibre-ebook.htmlz
+            UTTypeDescription: HTMLZ Document
+            UTTypeConformsTo:
+              - public.data
+              - public.composite-content
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - htmlz
           - UTTypeIdentifier: com.calibre-ebook.txtz
             UTTypeDescription: TXTZ Document
             UTTypeConformsTo:

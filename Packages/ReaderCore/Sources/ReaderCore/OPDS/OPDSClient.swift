@@ -200,7 +200,7 @@ public actor OPDSClient {
     }
 
     /// Whether downloaded bytes can be a file of `format`: a ZIP for the zipped formats, text that is not a web
-    /// page for TXT, a `FictionBook` for FB2. The importer checks the rest.
+    /// page for TXT, a `FictionBook` for FB2, markup for HTML. The importer checks the rest.
     static func looksLike(_ format: BookFormat, _ data: Data) -> Bool {
         switch format {
         case .epub, .kepub, .txtz, .fbz, .htmlz:
@@ -212,7 +212,9 @@ public actor OPDSClient {
             let text = TextEncodingDetector.decode(data.prefix(FormatDetector.sniffLength)).text
             return FormatDetector.markupFormat(text) == .book(.fb2)
         case .html:
-            return !data.isEmpty
+            let text = TextEncodingDetector.decode(data.prefix(FormatDetector.sniffLength)).text
+            return TextEncodingDetector.looksLikeText(text)
+                && (FormatDetector.markupFormat(text) == .book(.html) || FormatDetector.looksLikeHTML(text))
         }
     }
 
