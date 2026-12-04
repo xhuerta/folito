@@ -373,7 +373,7 @@ struct BookDetailView: View {
                 Text("Uploading to Readest…").font(.body)
             }
             .frame(minHeight: 44)
-        } else if readestOn && !inReadest {
+        } else if readestOn && !inReadest && entry.canUploadToReadest {
             Button {
                 Task { await readest?.upload(entry, from: library) }
             } label: {

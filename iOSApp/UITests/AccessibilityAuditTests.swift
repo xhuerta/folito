@@ -841,7 +841,7 @@ final class AccessibilityAuditTests: XCTestCase {
                         formFooterFindingsAtLargestText: true, open: Self.openAddCatalog)
     }
 
-    /// A page of a catalog: books with covers, one offered only as PDF ("Not available as EPUB"), Load More.
+    /// A page of a catalog: books with covers, one offered only as PDF ("Not available in a supported format"), Load More.
     @MainActor
     func testCatalogPageAudit() throws {
         try auditScreen("Catalog page", extraArguments: ["-UITestingMockCatalogs"], open: Self.openCatalogPage)

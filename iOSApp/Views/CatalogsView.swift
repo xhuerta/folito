@@ -426,8 +426,9 @@ struct CatalogEntryRow: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondaryText)
                 }
-                if entry.kind == .book && entry.epubLink == nil {
-                    Text("Not available as EPUB", comment: "Catalogs: caption on a book the catalog offers only in other formats or with DRM")
+                if entry.kind == .book && entry.downloadLink == nil {
+                    Text("Not available in a supported format",
+                         comment: "Catalogs: caption on a book the catalog offers only in formats Folito can't import (PDF, MOBI, ...) or with DRM")
                         .font(.footnote)
                         .foregroundStyle(.secondaryText)
                 }
@@ -519,9 +520,9 @@ struct CatalogBookView: View {
 
     @ViewBuilder
     private var download: some View {
-        if entry.epubLink == nil {
-            Text("This book isn’t offered as a DRM-free EPUB file, so Folito can’t download it.",
-                 comment: "Catalog book: the catalog offers only other formats, DRM-protected files or purchases")
+        if entry.downloadLink == nil {
+            Text("This book isn’t offered as a DRM-free file in a format Folito can read, such as EPUB, so Folito can’t download it.",
+                 comment: "Catalog book: the catalog offers only formats Folito can't import (PDF, MOBI, ...), DRM-protected files or purchases")
                 .font(.body)
                 .foregroundStyle(.secondaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -556,7 +557,7 @@ struct CatalogBookView: View {
     }
 
     private var hasInformation: Bool {
-        entry.publisher != nil || entry.year != nil || entry.language != nil || entry.epubLink?.length != nil
+        entry.publisher != nil || entry.year != nil || entry.language != nil || entry.downloadLink != nil
     }
 
     @ViewBuilder
@@ -571,7 +572,12 @@ struct CatalogBookView: View {
             DetailRow(title: Text("Language", comment: "Book detail label"),
                       value: Locale.current.localizedString(forIdentifier: language) ?? language)
         }
-        if let length = entry.epubLink?.length {
+        if let link = entry.downloadLink, let format = OPDSAcquisitionPolicy.format(of: link) {
+            // The format Folito downloads (EPUB when the catalog has it, else KEPUB, TXT, ...).
+            DetailRow(title: Text("Format", comment: "Catalog book detail label: the file format Folito downloads (EPUB, TXT, ...)"),
+                      value: format.displayName)
+        }
+        if let length = entry.downloadLink?.length {
             DetailRow(title: Text("File Size"), value: length.formatted(.byteCount(style: .file)))
         }
     }

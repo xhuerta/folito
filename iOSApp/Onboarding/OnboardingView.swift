@@ -380,12 +380,12 @@ private struct TryItPage: View {
             VStack(spacing: 0) { status }
                 .id(Self.statusID)
         }
-        .fileImporter(isPresented: $showImporter, allowedContentTypes: [EPUBContentType.epub]) { picked in
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: BookContentTypes.importable) { picked in
             switch picked {
             case .success(let url):
                 error = nil
                 awaitingImport = true
-                library.importEPUB(from: url)
+                library.importBook(from: url)
             case .failure:
                 error = .pickerFailed()
             }
@@ -529,11 +529,6 @@ private struct ExtrasPage: View {
         .frame(maxWidth: .infinity, minHeight: 44)
         .contentShape(Rectangle())
     }
-}
-
-/// The EPUB content type for document pickers.
-enum EPUBContentType {
-    static let epub = UTType("org.idpf.epub-container") ?? UTType(filenameExtension: "epub") ?? .data
 }
 
 #Preview {

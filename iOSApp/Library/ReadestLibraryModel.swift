@@ -339,7 +339,8 @@ final class ReadestLibraryModel {
 
     /// Uploads a local book's original EPUB to Readest (explicit action, or the opt-in automatic upload).
     func upload(_ entry: LibraryEntry, from library: LibraryStore) async {
-        guard let service, !uploading.contains(entry.documentHash) else { return }
+        // Readest takes EPUB files only; the Library offers no upload for other formats (#162).
+        guard let service, !uploading.contains(entry.documentHash), entry.canUploadToReadest else { return }
         guard let file = library.originalFileURL(for: entry) else { alert = .readestNoOriginal(title: entry.title); return }
         guard !isOffline else { alert = .readestOffline(); return }
         uploading.insert(entry.documentHash)

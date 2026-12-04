@@ -42,7 +42,6 @@ struct LibraryView: View {
     /// on a screen or two.
     static let searchFieldMinimumBooks = 8
 
-    private static let epubType = UTType("org.idpf.epub-container") ?? UTType(filenameExtension: "epub") ?? .data
 
     private var filter: LibraryFilter {
         readest?.isAvailable == true ? (LibraryFilter(rawValue: filterRaw) ?? .all) : .all
@@ -520,9 +519,9 @@ struct LibraryView: View {
         .sheet(isPresented: $showNewCollection) {
             CollectionNameForm(mode: .create(books: []), library: library)
         }
-        .fileImporter(isPresented: $showImporter, allowedContentTypes: [Self.epubType]) { result in
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: BookContentTypes.importable) { result in
             switch result {
-            case .success(let url): library.importEPUB(from: url)
+            case .success(let url): library.importBook(from: url)
             case .failure: library.importError = .pickerFailed()
             }
         }
@@ -597,7 +596,7 @@ struct LibraryView: View {
         let readestOn = readest?.isAvailable == true
         let inReadest = readestOn && cloud != nil
         let isUploading = readest?.uploading.contains(entry.documentHash) == true
-        let canUpload = readestOn && !inReadest && !isUploading
+        let canUpload = readestOn && !inReadest && !isUploading && entry.canUploadToReadest
         let finished = ReadStatusActions.mark(of: entry, cloud: inReadest ? cloud : nil)?.isFinished == true
         let toggleTitle = ReadStatusActions.toggleTitle(isFinished: finished)
         let memberships = library.collections.collections(containing: entry.documentHash)

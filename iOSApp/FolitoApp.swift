@@ -46,7 +46,7 @@ struct FolitoApp: App {
                     .environment(readest)
             }
             .onOpenURL { url in
-                if url.isFileURL { library.importEPUB(from: url) }
+                if url.isFileURL { library.importBook(from: url) }
             }
             .onAppear(perform: wire)
             .onChange(of: connectivity.watchProgress) { _, progress in
