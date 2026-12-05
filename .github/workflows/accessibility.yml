@@ -163,7 +163,8 @@ jobs:
       SIGNIN: >-
         testCatalogSignInNeededAudit testCatalogSignInAudit testEditCatalogAudit testCatalogSearchAudit
       BROWSE: >-
-        testLibrarySearchAudit testLibraryNoResultsAudit testLibraryNoResultsLargestTextAudit
+        testLibrarySearchAudit testLibrarySearchLargestTextAudit testLibraryNoResultsAudit
+        testLibraryNoResultsLargestTextAudit
         testLibraryAuthorsAudit testLibraryAuthorsLargestTextAudit testLibrarySeriesAudit testLibrarySeriesLargestTextAudit
         testLibraryCollectionsAudit testLibraryCollectionsLargestTextAudit testManageCollectionsAudit
         testManageCollectionsLargestTextAudit

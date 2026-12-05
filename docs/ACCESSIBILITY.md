@@ -51,7 +51,9 @@ a centred header (cover, title as a header, authors, "Book 2 of Dune"), the desc
 of `LabeledContent` rows (publisher, year, language, progress, time remaining, Apple Watch state, ISBN, size) and
 the actions. A long description is cut at a word with "…" and a **More** button (with a hint), rather than
 line-limited, so no text is clipped at any size. *Delete* uses the increased-contrast system red (system red text
-on a white row is about 3.6:1).
+on a white row is about 3.6:1). The navigation bar shows the title on one line, cut with "…" when long, which the Text clipped
+audit flagged at AX5 ("Alice’s Adventures in Wonderland", PR #233); since the header has the whole title, the bar's
+copy is hidden from VoiceOver (`navigationTitle` still names the bar and the back button).
 
 **Highlights in the book details (#165).** A *Highlights* section lists the passages highlighted on the Apple Watch,
 newest first: each row reads the passage (cut at a word with "…" when long) and "chapter · percentage", wraps at
@@ -127,10 +129,10 @@ when matching books are hidden by the filter menu). The ↑↓ toolbar menu (an 
 Browse*, its value the current choice, e.g. "Title, All Books") holds two titled groups of options, *Sort By* and
 *Browse*. *By Author* and *By Series* are `Section`s whose headers (the author or series as written, in
 `secondaryText`) the system exposes as headers; the rows are the same rows, with the same actions. Audited by
-`testLibrarySearchAudit`, `testLibraryNoResultsAudit` / `testLibraryNoResultsLargestTextAudit`,
+`testLibrarySearchAudit` / `testLibrarySearchLargestTextAudit`, `testLibraryNoResultsAudit` / `testLibraryNoResultsLargestTextAudit`,
 `testLibraryAuthorsAudit` / `testLibraryAuthorsLargestTextAudit` and `testLibrarySeriesAudit` /
 `testLibrarySeriesLargestTextAudit` (shard `browse`; the two sizes of a browse mode are two tests, as together they
-went past the 180 s per-test allowance). At the largest size the compact "No Apple Watch" notice under the field
+went past the per-test allowance). At the largest size the compact "No Apple Watch" notice under the field
 fills the first screen and the results start below it (rows below the screen are not in the accessibility tree), so
 the search passes scroll to the results and audit from the end of the list, and the browse passes audit the top of
 the list and then its end, like the one-book audit (see "Rows in the middle of a long list at AX5"). The open menu itself is a system menu and is not audited.

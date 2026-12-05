@@ -176,17 +176,37 @@ enum WatchUI {
                       "Typography editor did not open", file: file, line: line)
     }
 
-    /// Scrolls the current screen in small steps (about a third of the screen per drag, so a row just below the
-    /// edge is not skipped, as a full swipe does on a 40 mm watch) until `element` is hittable. Returns whether
-    /// it is.
+    /// Scrolls the current screen in small steps until `element` is hittable. Returns whether it is.
+    ///
+    /// Each step drags about a third of the screen slowly and holds at the end, so the list stops where the
+    /// finger does: a quick drag flings on, which carried rows past the screen, or, at the end of the list, left
+    /// the row sitting under the navigation bar (it is in the tree there but not hittable). A row seen above the
+    /// visible area is brought back down; if the end of the list comes without it, the list is searched back
+    /// towards the top.
     @discardableResult
     static func scrollToHittable(_ element: XCUIElement, in app: XCUIApplication, maxSteps: Int = 12) -> Bool {
-        var steps = 0
-        while !(element.exists && element.isHittable) && steps < maxSteps {
-            nudgeUp(app)
-            steps += 1
+        func found() -> Bool { element.exists && element.isHittable }
+        if found() { return true }
+        let height = app.windows.firstMatch.frame.height
+        for towardsEnd in [true, false] {
+            for _ in 0..<maxSteps {
+                // Above the visible area (under the bar, or scrolled past): drag the content back down.
+                let above = element.exists && element.frame.midY < height * 0.35
+                slowNudge(app, contentUp: towardsEnd && !above)
+                if found() { return true }
+            }
         }
-        return element.exists && element.isHittable
+        return found()
+    }
+
+    /// Drags the content by about a third of the screen without momentum: slowly, holding at the end.
+    static func slowNudge(_ app: XCUIApplication, contentUp: Bool) {
+        let window = app.windows.firstMatch
+        let lower = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+        let upper = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        let (start, end) = contentUp ? (lower, upper) : (upper, lower)
+        start.press(forDuration: 0.1, thenDragTo: end, withVelocity: XCUIGestureVelocity(rawValue: 150),
+                    thenHoldForDuration: 0.3)
     }
 
     /// Drags the content up by roughly a third of the screen.

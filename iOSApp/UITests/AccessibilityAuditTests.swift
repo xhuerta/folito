@@ -605,18 +605,24 @@ final class AccessibilityAuditTests: XCTestCase {
     }
 
     /// Eight books (`-UITestingSeedLargeLibrary`, so the search field shows) searched for "mars": the field with
-    /// its text and clear button, and the three Barsoom books. At the largest size the pass starts at the end of
-    /// the results (`searchAndScrollToEnd`).
+    /// its text and clear button, and the three Barsoom books, at the default size. The largest size is
+    /// `testLibrarySearchLargestTextAudit`: together the two passes took 300 to 314 s on CI, past the 300 s
+    /// per-test allowance (nightly run of 2026-12-03 and PR #233), the largest-size pass alone about 280 s.
     @MainActor
     func testLibrarySearchAudit() throws {
-        try auditScreen("Library (search)", extraArguments: ["-UITestingSeedLargeLibrary"],
-                        afterScrollAtLargestText: Self.scrollToLastRow,
-                        openAtLargestText: { app in
-                            Self.searchAndScrollToEnd("mars\n", expecting: "libraryRow", "No search results", in: app)
-                        }) { app in
+        try auditScreen("Library (search)", extraArguments: ["-UITestingSeedLargeLibrary"], sizes: .defaultOnly) { app in
             Self.searchLibrary("mars\n", in: app)
             XCTAssertTrue(app.descendants(matching: .any)["libraryRow"].waitForExistence(timeout: 5), "No search results")
             XCTAssertTrue(app.buttons["librarySearchClear"].exists, "Clear Search button missing")
+        }
+    }
+
+    /// The search results at the largest size: the pass starts at the end of the results (`searchAndScrollToEnd`).
+    @MainActor
+    func testLibrarySearchLargestTextAudit() throws {
+        try auditScreen("Library (search)", extraArguments: ["-UITestingSeedLargeLibrary"], sizes: .largestOnly,
+                        afterScrollAtLargestText: Self.scrollToLastRow) { app in
+            Self.searchAndScrollToEnd("mars\n", expecting: "libraryRow", "No search results", in: app)
         }
     }
 
