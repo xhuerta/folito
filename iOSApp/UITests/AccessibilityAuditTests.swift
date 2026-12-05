@@ -605,18 +605,24 @@ final class AccessibilityAuditTests: XCTestCase {
     }
 
     /// Eight books (`-UITestingSeedLargeLibrary`, so the search field shows) searched for "mars": the field with
-    /// its text and clear button, and the three Barsoom books. At the largest size the pass starts at the end of
-    /// the results (`searchAndScrollToEnd`).
+    /// its text and clear button, and the three Barsoom books, at the default size. The largest size is
+    /// `testLibrarySearchLargestTextAudit`: together the two passes took 300 to 314 s on CI, past the 300 s
+    /// per-test allowance (nightly run of 2026-12-03 and PR #233), the largest-size pass alone about 280 s.
     @MainActor
     func testLibrarySearchAudit() throws {
-        try auditScreen("Library (search)", extraArguments: ["-UITestingSeedLargeLibrary"],
-                        afterScrollAtLargestText: Self.scrollToLastRow,
-                        openAtLargestText: { app in
-                            Self.searchAndScrollToEnd("mars\n", expecting: "libraryRow", "No search results", in: app)
-                        }) { app in
+        try auditScreen("Library (search)", extraArguments: ["-UITestingSeedLargeLibrary"], sizes: .defaultOnly) { app in
             Self.searchLibrary("mars\n", in: app)
             XCTAssertTrue(app.descendants(matching: .any)["libraryRow"].waitForExistence(timeout: 5), "No search results")
             XCTAssertTrue(app.buttons["librarySearchClear"].exists, "Clear Search button missing")
+        }
+    }
+
+    /// The search results at the largest size: the pass starts at the end of the results (`searchAndScrollToEnd`).
+    @MainActor
+    func testLibrarySearchLargestTextAudit() throws {
+        try auditScreen("Library (search)", extraArguments: ["-UITestingSeedLargeLibrary"], sizes: .largestOnly,
+                        afterScrollAtLargestText: Self.scrollToLastRow) { app in
+            Self.searchAndScrollToEnd("mars\n", expecting: "libraryRow", "No search results", in: app)
         }
     }
 
@@ -764,6 +770,21 @@ final class AccessibilityAuditTests: XCTestCase {
             row.tap()
             XCTAssertTrue(app.descendants(matching: .any)["bookDetail"].waitForExistence(timeout: 5)
                           || app.navigationBars["The Gods of Mars"].waitForExistence(timeout: 5), "Detail did not open")
+        }
+    }
+
+    /// The Highlights card of the book details (#165): two highlights seeded as if made on the watch
+    /// (`-UITestingSeedHighlights`), each with its chapter and place, Copy, Share and Delete.
+    @MainActor
+    func testBookDetailHighlightsAudit() throws {
+        try auditScreen("Book detail (highlights)", seedSampleBook: true, extraArguments: ["-UITestingSeedHighlights"]) { app in
+            let row = app.descendants(matching: .any)["libraryRow"]
+            for _ in 0..<8 where !(row.exists && row.isHittable) { Self.scrollDown(app) }
+            XCTAssertTrue(row.exists, "Sample book not shown")
+            row.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["bookDetail"].waitForExistence(timeout: 5), "Detail did not open")
+            XCTAssertTrue(app.descendants(matching: .any)["bookDetailHighlight"].waitForExistence(timeout: 5),
+                          "Seeded highlights not shown")
         }
     }
 

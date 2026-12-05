@@ -12,6 +12,8 @@ struct ReaderMenuView: View {
     var syncNote: String? = nil
     /// Asks the reader to open the word lookup for the block at the top of the screen once this sheet is gone.
     var onLookup: () -> Void = {}
+    /// Asks the reader to open the highlight picker at the reading line once this sheet is gone (#165).
+    var onHighlight: () -> Void = {}
     /// Asks the reader to start auto-scroll once this sheet is gone (#67).
     var onAutoScroll: () -> Void = {}
     @AppStorage(ReaderSettings.showTimeRemainingKey) private var showTimeRemaining = true
@@ -97,6 +99,30 @@ struct ReaderMenuView: View {
                             BookmarksLinkLabel(count: model.bookmarks.count)
                         }
                         .accessibilityIdentifier("bookmarksLink")
+                    }
+                }
+                // Highlights (#165), next to the bookmarks: choose a passage word by word, and the book's list.
+                Section(header: Text("Highlights", comment: "Reader menu section: highlighted passages")) {
+                    Button {
+                        onHighlight()
+                        dismiss()
+                    } label: {
+                        Label(title: { Text("Highlight…", comment: "Reader menu button: opens the picker that chooses a passage to highlight") },
+                              icon: { Image(systemName: "highlighter") })
+                    }
+                    .accessibilityHint(Text("Chooses a passage word by word with the Digital Crown.",
+                                            comment: "VoiceOver hint of 'Highlight…' in the reader menu"))
+                    .accessibilityIdentifier("highlightButton")
+                    if !model.highlights.isEmpty {
+                        NavigationLink {
+                            HighlightsView(model: model) { highlight in
+                                model.jump(to: highlight)
+                                dismiss()
+                            }
+                        } label: {
+                            HighlightsLinkLabel(count: model.highlights.count)
+                        }
+                        .accessibilityIdentifier("highlightsLink")
                     }
                 }
                 // Auto-scroll (#67), below the bookmarks: the text size stays the sheet's first row. Starts once the

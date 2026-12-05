@@ -19,6 +19,8 @@ struct FolitoApp: App {
     @StateObject private var onboarding = OnboardingModel()
     // App Store rating prompt after real reading (ReviewPromptPolicy); the Library asks at a calm moment.
     @StateObject private var reviewPrompt = ReviewPromptModel()
+    // Highlights made on the watch, shown in the book details (#165).
+    @StateObject private var highlights = UITesting.makeHighlights()
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
@@ -40,6 +42,7 @@ struct FolitoApp: App {
             .environmentObject(onlineMetadata)
             .environmentObject(library)
             .environmentObject(dictionaries)
+            .environmentObject(highlights)
             .fullScreenCover(isPresented: $onboarding.isPresented) {
                 OnboardingView(model: onboarding, library: library, connectivity: connectivity,
                                settings: settings, dictionaries: dictionaries)
@@ -75,7 +78,13 @@ struct FolitoApp: App {
             Announcer.announce(String(localized: "Imported “\(entry.title)”.",
                                       comment: "VoiceOver announcement after an import; the placeholder is the book title"))
         }
-        library.onDeleted = { connectivity.sendDelete(hash: $0.documentHash) }
+        library.onDeleted = {
+            connectivity.sendDelete(hash: $0.documentHash)
+            highlights.removeBook(documentHash: $0.documentHash)
+        }
+        // Highlights (#165): the watch sends a book's list after each change; a deletion here goes back to it.
+        connectivity.onWatchHighlights = { highlights.merge($1, documentHash: $0) }
+        highlights.onLocalChange = { connectivity.sendHighlights(documentHash: $0, list: $1) }
         // A book that took its Readest row's id replaces its old copy on the watch (deleted just before).
         library.onRelinked = { entry, wasOnWatch in if wasOnWatch { sendToWatch(entry) } }
         // Covers: sent with each book; a book that gained one later (lazy fill) gets just the cover.

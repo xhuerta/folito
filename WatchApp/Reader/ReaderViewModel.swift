@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import SwiftUI
 import ReaderCore
@@ -204,6 +205,14 @@ final class ReaderViewModel: ObservableObject {
     /// The book's bookmarks (#65), newest first.
     @Published private(set) var bookmarks: BookmarkList
     private let bookmarkStore: BookmarkStore
+    /// The book's highlights (#165), newest first, and where they are tinted: character ranges per flat block.
+    @Published private(set) var highlights: HighlightList
+    @Published private(set) var highlightRanges: [Int: [Range<Int>]] = [:]
+    private let highlightStore: HighlightStore
+    /// Tells the iPhone about a change to the book's highlights (`HighlightRelay`).
+    private let relay: HighlightRelay
+    /// Highlights the iPhone sent for this book while it is open (`HighlightRelay.didMerge`).
+    private var highlightSubscription: AnyCancellable?
     /// Word counts per block for the time-remaining estimate; built off the main actor after opening.
     @Published private(set) var lengths: BookLengthIndex?
     private let speeds: ReadingSpeedStore
@@ -227,7 +236,8 @@ final class ReaderViewModel: ObservableObject {
          now: @escaping () -> Date = { Date() },
          complications: ComplicationPublisher? = nil,
          settings: UserDefaults = .standard,
-         imageFiles: BookImageFiles? = nil) {
+         imageFiles: BookImageFiles? = nil,
+         highlightRelay: HighlightRelay = .shared) {
         self.book = book
         self.imageFiles = imageFiles
         self.complications = complications
@@ -248,6 +258,10 @@ final class ReaderViewModel: ObservableObject {
         let bookmarkStore = positions.bookmarks
         self.bookmarkStore = bookmarkStore
         self.bookmarks = bookmarkStore.load(documentHash: book.documentHash)
+        let highlightStore = positions.highlights
+        self.highlightStore = highlightStore
+        self.highlights = highlightStore.load(documentHash: book.documentHash)
+        self.relay = highlightRelay
         let (start, startOffset) = Self.openPosition(saved: positions.load(book.documentHash), in: flat)
         self.startIndex = start
         self.startOffset = startOffset
@@ -272,6 +286,13 @@ final class ReaderViewModel: ObservableObject {
             let index = FlatBook.lengthIndex(for: book, toc: toc)
             await self?.lengthsReady(index)
         }
+        highlightRanges = Self.tintedRanges(highlights, in: book, flat: flat)
+        highlightSubscription = NotificationCenter.default.publisher(for: HighlightRelay.didMerge)
+            .compactMap { $0.object as? String }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] hash in
+                MainActor.assumeIsolated { self?.highlightsMerged(documentHash: hash) }
+            }
     }
 
     /// Where a book opens: the saved block and the character offset of the saved line in it. Old
@@ -1487,6 +1508,180 @@ final class ReaderViewModel: ObservableObject {
             jump(to: index, characterOffset: position.characterOffset)
         } else {
             jump(to: flat.index(forPercentage: bookmark.percentage))
+        }
+    }
+
+    // MARK: Highlights (#165)
+
+    /// The highlight picker's sheet: the paragraphs it may cover and where its cursor starts.
+    struct HighlightTarget: Identifiable, Equatable {
+        let id = UUID()
+        let selection: HighlightSelection
+    }
+
+    @Published var highlightTarget: HighlightTarget?
+
+    /// How much of a paragraph is highlighted, for VoiceOver.
+    enum HighlightCoverage: Equatable {
+        case none, partial, full
+    }
+
+    /// Opens the highlight picker on the paragraph at flat `index` (the next one with text for a picture), its
+    /// cursor on the word at `characterOffset` (the first word when nil). The picker can run on into the
+    /// following paragraphs of the chapter (`HighlightSelection.segments`).
+    func beginHighlight(at index: Int, characterOffset: Int? = nil) {
+        guard !flat.isEmpty else { return }
+        var target = flat.clamped(index)
+        var offset = characterOffset
+        if flat.blocks[target].isImage || flat.blocks[target].text.isEmpty {
+            guard let next = flat.blocks.indices[target...].first(where: { !flat.blocks[$0].isImage && !flat.blocks[$0].text.isEmpty })
+            else { return }
+            target = next
+            offset = nil
+        }
+        guard let position = flat.position(at: target) else { return }
+        let segments = HighlightSelection.segments(in: book, from: position)
+        guard !segments.isEmpty else { return }
+        pageTimer.reset(at: now())
+        highlightTarget = HighlightTarget(selection: HighlightSelection(segments: segments, language: bookLanguage,
+                                                                        startCharacterOffset: offset))
+    }
+
+    /// Saves the passage `range` covers. Nil when it has no text; `.duplicate` when that exact passage is
+    /// highlighted already (nothing changes).
+    @discardableResult
+    func saveHighlight(_ range: HighlightRange) -> HighlightList.AddResult? {
+        let start = flatIndex(exactly: range.start) ?? currentIndex
+        guard let highlight = Highlight.make(from: range.start, to: range.end, in: book,
+                                             chapterTitle: flat.chapterTitle(at: start, characterOffset: range.start.characterOffset),
+                                             createdAt: now()) else { return nil }
+        let result = highlights.add(highlight)
+        if case .added = result { highlightsChanged() }
+        return result
+    }
+
+    /// VoiceOver: highlights the paragraph at flat `index`, whole or from the reading line (when the reading line
+    /// is in that paragraph; from the start of the word there) to its end.
+    @discardableResult
+    func highlightParagraph(at index: Int, fromReadingLine: Bool) -> HighlightList.AddResult? {
+        guard !flat.isEmpty else { return nil }
+        let i = flat.clamped(index)
+        let text = flat.blocks[i].text
+        guard !flat.blocks[i].isImage, !text.isEmpty else { return nil }
+        var startOffset = 0
+        if fromReadingLine, i == currentIndex, currentOffset > 0 {
+            let tokens = WordTokenizer.tokens(in: text, language: bookLanguage)
+            if !tokens.isEmpty {
+                let word = tokens[TapPosition.tokenIndex(forCharacterOffset: currentOffset, in: text, tokens: tokens)]
+                startOffset = HighlightSelection.characterOffset(utf16: word.range.location, in: text)
+            }
+        }
+        guard let start = flat.position(at: i, characterOffset: startOffset),
+              let end = flat.position(at: i, characterOffset: text.count) else { return nil }
+        return saveHighlight(HighlightRange(start, end))
+    }
+
+    /// VoiceOver: deletes the highlights that cover any of the paragraph at flat `index`. Returns whether any did.
+    @discardableResult
+    func removeHighlights(inBlock index: Int) -> Bool {
+        guard !flat.isEmpty else { return false }
+        let i = flat.clamped(index)
+        let length = flat.blocks[i].text.count
+        let ids = highlights.items.filter { h in
+            guard let range = h.resolvedRange(in: book, resolver: resolver),
+                  let position = flat.position(at: i) else { return false }
+            return range.intersects(chapterIndex: position.chapterIndex, blockIndex: position.blockIndex, textLength: length)
+        }.map(\.id)
+        guard !ids.isEmpty else { return false }
+        let date = now()
+        for id in ids { highlights.remove(id: id, at: date) }
+        highlightsChanged()
+        return true
+    }
+
+    func deleteHighlight(id: UUID) {
+        guard highlights.remove(id: id, at: now()) else { return }
+        highlightsChanged()
+    }
+
+    /// Swipe to delete in the highlight list (offsets into `highlights.items`).
+    func deleteHighlights(atOffsets offsets: IndexSet) {
+        highlights.remove(atOffsets: offsets, at: now())
+        highlightsChanged()
+    }
+
+    /// Opens the book at the start of `highlight`: where its XPointers are in this copy of the book, else its
+    /// stored position, else its percentage.
+    func jump(to highlight: Highlight) {
+        guard !flat.isEmpty else { return }
+        if let range = highlight.resolvedRange(in: book, resolver: resolver), let index = flatIndex(exactly: range.start) {
+            jump(to: index, characterOffset: range.start.characterOffset)
+        } else {
+            jump(to: flat.index(forPercentage: highlight.percentage))
+        }
+    }
+
+    /// How much of the paragraph at flat `index` is highlighted.
+    func highlightCoverage(at index: Int) -> HighlightCoverage {
+        guard let ranges = highlightRanges[index], !ranges.isEmpty, flat.blocks.indices.contains(index) else { return .none }
+        guard ranges.count == 1 else { return .partial }
+        // Whole words selected leave the closing punctuation out: that still counts as the whole paragraph.
+        let text = Array(flat.blocks[index].text)
+        let r = ranges[0]
+        let outside = text[..<min(r.lowerBound, text.count)] + text[min(r.upperBound, text.count)...]
+        return outside.allSatisfy { $0.isWhitespace || $0.isPunctuation } ? .full : .partial
+    }
+
+    /// The iPhone sent this book's highlights (already merged into the store): show them.
+    func highlightsMerged(documentHash hash: String) {
+        guard hash == documentHash else { return }
+        let stored = highlightStore.load(documentHash: documentHash)
+        guard stored != highlights else { return }
+        highlights = stored
+        highlightRanges = Self.tintedRanges(highlights, in: book, flat: flat)
+    }
+
+    private func highlightsChanged() {
+        highlightStore.save(highlights, documentHash: documentHash)
+        highlightRanges = Self.tintedRanges(highlights, in: book, flat: flat)
+        relay.localChange(documentHash: documentHash, list: highlights)
+    }
+
+    /// The flat index of the block `position` is in; nil when the book has no such block.
+    private func flatIndex(exactly position: BookPosition) -> Int? {
+        guard flat.chapterStarts.indices.contains(position.chapterIndex),
+              book.chapters.indices.contains(position.chapterIndex),
+              book.chapters[position.chapterIndex].blocks.indices.contains(position.blockIndex) else { return nil }
+        return flat.chapterStarts[position.chapterIndex] + position.blockIndex
+    }
+
+    /// The character ranges to tint per flat block: every visible highlight where it is in `book`, overlapping
+    /// ranges joined.
+    static func tintedRanges(_ list: HighlightList, in book: ProcessedBook, flat: FlatBook) -> [Int: [Range<Int>]] {
+        var out: [Int: [Range<Int>]] = [:]
+        for h in list.items {
+            guard let r = h.resolvedRange(in: book) else { continue }
+            var ci = r.start.chapterIndex, bi = r.start.blockIndex
+            while ci < book.chapters.count, flat.chapterStarts.indices.contains(ci) {
+                let blocks = book.chapters[ci].blocks
+                if bi >= blocks.count { ci += 1; bi = 0; continue }
+                if (r.end.chapterIndex, r.end.blockIndex) < (ci, bi) { break }
+                if let covered = r.characterRange(chapterIndex: ci, blockIndex: bi, textLength: blocks[bi].text.count) {
+                    out[flat.chapterStarts[ci] + bi, default: []].append(covered)
+                }
+                bi += 1
+            }
+        }
+        return out.mapValues { ranges in
+            var merged: [Range<Int>] = []
+            for r in ranges.sorted(by: { $0.lowerBound < $1.lowerBound }) {
+                if let last = merged.last, r.lowerBound <= last.upperBound {
+                    merged[merged.count - 1] = last.lowerBound..<max(last.upperBound, r.upperBound)
+                } else {
+                    merged.append(r)
+                }
+            }
+            return merged
         }
     }
 

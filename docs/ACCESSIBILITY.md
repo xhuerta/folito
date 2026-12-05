@@ -51,7 +51,17 @@ a centred header (cover, title as a header, authors, "Book 2 of Dune"), the desc
 of `LabeledContent` rows (publisher, year, language, progress, time remaining, Apple Watch state, ISBN, size) and
 the actions. A long description is cut at a word with "…" and a **More** button (with a hint), rather than
 line-limited, so no text is clipped at any size. *Delete* uses the increased-contrast system red (system red text
-on a white row is about 3.6:1).
+on a white row is about 3.6:1). The navigation bar has no title: a long title was cut there with "…", which the Text clipped audit
+flags at AX5 ("Alice’s Adventures in Wonderland", PR #233), and a custom one-line title view instead was flagged as
+not supporting Dynamic Type. The header has the whole title as a heading.
+
+**Highlights in the book details (#165).** A *Highlights* section lists the passages highlighted on the Apple Watch,
+newest first: each row reads the passage (cut at a word with "…" when long) and "chapter · percentage", wraps at
+every text size, and has three labelled buttons, *Copy* (VoiceOver announces "Passage copied"), *Share* and *Delete*
+(an icon button labelled "Delete Highlight", which asks "Delete Highlight?" with the message "It’s also deleted on
+your Apple Watch." and then announces "Highlight deleted"). Without highlights the section says how to make one
+on the watch. `testBookDetailHighlightsAudit` audits it with two seeded highlights (`-UITestingSeedHighlights`) at
+the default size and at AX5 (shard `book`).
 
 **Online book details.** *Settings › Book Details* is a standard `Form` section (a `Toggle`, a button with the detail screen's action-row label (`.body`, wraps, 44 pt minimum; a default `Form` button row was flagged "Dynamic Type font sizes are partially unsupported" at AX5), a link
 with the "Opens in your web browser." hint, a footer); the bulk lookup's progress row is one element ("Looking up 2
@@ -119,10 +129,10 @@ when matching books are hidden by the filter menu). The ↑↓ toolbar menu (an 
 Browse*, its value the current choice, e.g. "Title, All Books") holds two titled groups of options, *Sort By* and
 *Browse*. *By Author* and *By Series* are `Section`s whose headers (the author or series as written, in
 `secondaryText`) the system exposes as headers; the rows are the same rows, with the same actions. Audited by
-`testLibrarySearchAudit`, `testLibraryNoResultsAudit` / `testLibraryNoResultsLargestTextAudit`,
+`testLibrarySearchAudit` / `testLibrarySearchLargestTextAudit`, `testLibraryNoResultsAudit` / `testLibraryNoResultsLargestTextAudit`,
 `testLibraryAuthorsAudit` / `testLibraryAuthorsLargestTextAudit` and `testLibrarySeriesAudit` /
 `testLibrarySeriesLargestTextAudit` (shard `browse`; the two sizes of a browse mode are two tests, as together they
-went past the 180 s per-test allowance). At the largest size the compact "No Apple Watch" notice under the field
+went past the per-test allowance). At the largest size the compact "No Apple Watch" notice under the field
 fills the first screen and the results start below it (rows below the screen are not in the accessibility tree), so
 the search passes scroll to the results and audit from the end of the list, and the browse passes audit the top of
 the list and then its end, like the one-book audit (see "Rows in the middle of a long list at AX5"). The open menu itself is a system menu and is not audited.
@@ -183,7 +193,7 @@ handling (any future custom animation must check `accessibilityReduceMotion`).
 `FolitoUITests` (`iOSApp/UITests/AccessibilityAuditTests.swift`) launches the app and calls
 `XCUIApplication.performAccessibilityAudit` on: the empty library, a library with one book, Settings,
 Progress Sync, Acknowledgements, Reading and the book detail screen (`-UITestingSeedCovers`: a book with a cover,
-a series and a long description), Settings' *Book Details* section alone (`-UITestingSettingsBookDetailsOnly`),
+a series and a long description; its *Highlights* section with `-UITestingSeedHighlights`), Settings' *Book Details* section alone (`-UITestingSettingsBookDetailsOnly`),
 and the Catalogs screens with fixed feeds and no network (`-UITestingMockCatalogs`): the Catalogs list, Add Catalog,
 a catalog page, a catalog book, a page that needs a sign-in, the Sign In form and Edit Catalog.
 
@@ -411,6 +421,18 @@ behind a `confirmationDialog`.
   screen."), VoiceOver announces "Bookmark added" and the button then reads *Bookmarked*, dimmed. Each row of
   *All Bookmarks* is one button (chapter, first words, percentage) with the hint "Opens the book at this
   bookmark." and the action *Delete Bookmark* next to swipe to delete; all of it wraps at large text sizes.
+- Highlights (*Options › Highlights*, #165): *Highlight…* has the hint "Chooses a passage word by word with the
+  Digital Crown." and opens the word picker (titled *Start*, then *End*). Its cursor is one adjustable element
+  ("Selected word") whose value is the word and its position ("Alice, word 1 of 12"), then the word and the size
+  of the selection ("tired, 4 words selected"); swipe up / down moves it, like the word lookup cursor. *Set Start*
+  and *Save* have hints, VoiceOver announces "Start set. Now choose the last word.", then "Highlight saved" (or
+  "Already highlighted"), with haptics. The selection is tinted and underlined (not colour alone); the cursor
+  word is black on yellow and bold. Each paragraph of the reader has the VoiceOver actions *Highlight This
+  Paragraph* and *Highlight to End of Paragraph* (from the word at the reading line when the paragraph holds
+  it), and, once highlighted, *Remove Highlight*; a highlighted paragraph has the value "Highlighted" or "Partly
+  highlighted". Each row of *All Highlights* is one button (passage, chapter, percentage) with the hint "Opens
+  the book at this highlight." and the action *Delete Highlight* next to swipe to delete; the empty list says
+  "No highlights in this book.".
 - Auto-scroll (*Options › Auto-Scroll*, #67): never starts by itself. *Start Auto-Scroll* has the value
   "Speed 3 of 7" and a hint. While it runs, the text is covered by one element, "Auto-Scroll, Speed 3 of 7",
   adjustable with swipe up / down (the speed), whose double-tap pauses; while paused, the badge (shown as
@@ -473,6 +495,18 @@ each theme now has its own accent.
 | High Contrast | 21.0 | 21.0 | 11.8 | 21.0 / 21.0 / 11.8 |
 | Always On (any theme) | 8.6 | 6.2 | 7.5 | (same) |
 
+Highlighted text (#165) sits on a subtle background per theme (`ThemePalette.highlight`); `HighlightTests`
+checks body text over it ≥ 4.5:1, quotes and accent ≥ 4.5:1 (quotes ≥ 3:1 in Always On), and the tint
+against the page ≥ 1.4:1 so the highlight stays visible:
+
+| Theme | Body text on highlight | Highlight vs page | With Increase Contrast (text / page) |
+|---|---|---|---|
+| Dark | 12.3 | 1.7 | 9.8 / 2.15 |
+| Dim | 7.1 | 1.49 | 7.4 / 2.15 |
+| Sepia | 8.3 | 1.41 | 10.6 / 1.48 |
+| High Contrast | 9.8 | 2.15 | (same) |
+| Always On (any theme) | 6.1 | 1.41 | (same) |
+
 - **Increase Contrast** (`colorSchemeContrast == .increased`) switches the reader to the theme's
   high-contrast variant (same background, stronger text).
 - **Bold Text** (`legibilityWeight == .bold`) makes the reader's body text semibold (headings stay bold).
@@ -528,6 +562,8 @@ app's and the extension's catalogs.
   decoded, the reader's actions on image blocks.
 - Watch (`WatchApp/Tests/AccessibilityTests.swift`): percent formatting, error-message mapping, the
   adjustable word cursor and its haptics (spy), accessibility-aware render styles and the style cache.
+- Watch (`WatchApp/Tests/HighlightReaderTests.swift`, #165): saving from the picker and with the VoiceOver
+  paragraph actions, "Highlighted" / "Partly highlighted" coverage, the picker's cursor value and haptics.
 - Watch UI tests (`FolitoWatchUITests`, `WatchApp/UITests/`): see *Automated checks* below.
 - Complications (`WatchApp/Tests/ComplicationTests.swift`): VoiceOver labels (with and without redaction),
   inline text shortening; `ComplicationSnapshotTests` renders default, tinted, redacted and Always On images of
@@ -556,6 +592,12 @@ checks the audit does not make:
   put, screenshot `watch-autoscroll-paused`) and *Stop Auto-Scroll* in the menu stops it.
 - `WatchBookmarksUITests`: *Add Bookmark* turns into *Bookmarked*, *All Bookmarks* lists the bookmark
   (screenshot `watch-bookmarks` attached to the result), and a tap on it closes the menu.
+- `WatchHighlightsUITests` (#165): *Highlight…* opens the picker on the word at the reading line, *Set Start*,
+  two words further, *Save* (screenshot `watch-highlight-picker`); the paragraph then reads "Highlighted",
+  *All Highlights* lists the passage (screenshot `watch-highlights`), a tap closes the menu, and swipe to delete
+  removes it. `WatchAccessibilityAuditTests` audits the reader with a highlight (`-UITestingSeedHighlights`),
+  the picker (choosing the start and the end) and the list (also at AX5); `WatchAccessibilityChecksTests`
+  checks the labels of the picker and the list and that their controls are hittable at AX5.
 - `WatchChaptersUITests`: *Reading Options* has one *Chapters* row reading the current chapter (#172); it
   pushes the chapter list, which marks the current chapter as selected (screenshot `watch-chapters`), and a
   tap on a chapter closes the menu. In a long book (`-UITestingSeedLongBook`) a jump to the last chapter lands
@@ -578,7 +620,9 @@ checks the audit does not make:
 
 Accessibility identifiers used by the tests: `libraryRow`, `settingsButton`, `readerBlock`,
 `readerOptionsButton`, `chaptersLink`, `chapterButton`, `textSizeStepper`, `typographyLink`, `typographyPreview`,
-`addBookmarkButton`, `bookmarksLink`, `bookmarkRow`.
+`addBookmarkButton`, `bookmarksLink`, `bookmarkRow`, `highlightButton`, `highlightsLink`, `highlightRow`,
+`noHighlights`, `highlightCursor`, `highlightPickerPosition`, `highlightPreviousWordButton`,
+`highlightNextWordButton`, `highlightSetStartButton`, `highlightSaveButton`, `highlightCancelButton`.
 
 Launch arguments (handled only in Debug builds, see `WatchApp/Support/UITestingSupport.swift`; Release
 builds ignore them):
@@ -586,6 +630,8 @@ builds ignore them):
   suite emptied at launch, and WatchConnectivity not started (no iPhone needed, nothing arrives meanwhile).
 - `-UITestingSeedSampleBook`: the same, plus one tiny built-in public-domain sample book, stored exactly as a
   transfer from the iPhone would be (LZFSE-compressed JSON).
+- `-UITestingSeedHighlights` (with `-UITestingSeedSampleBook`): the seeded book has one highlight ("Alice was
+  beginning …", in its first paragraph), for the audits of the tinted reader and the list.
 - `-UITestingNewBook` (with `-UITestingSeedSampleBook`): the seeded book has never been opened, so its row shows
   the *New* badge. The covers seed (`-UITestingSeedCovers`) also marks its newest book new, so the covers
   screenshots show the badge at the default and the largest text size.

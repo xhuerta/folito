@@ -11,12 +11,14 @@ struct ReaderBlockView: View, Equatable {
     let files: BookImageFiles?
     /// Decode the picture now: the block is near the reading position (`ImageResidency`).
     let loadsImage: Bool
+    /// Highlighted character ranges of the block's text (#165).
+    var highlights: [Range<Int>] = []
 
     var body: some View {
         if let image = block.image {
             InlineImageBlock(image: image, style: style, files: files, loads: loadsImage)
         } else {
-            BlockStyledText(block: block, style: style)
+            BlockStyledText(block: block, style: style, highlights: highlights)
                 .equatable()
         }
     }

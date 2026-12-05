@@ -56,6 +56,9 @@ enum UITesting {
     static let simulateWatchArgument = "-UITestingSimulateWatch"
     static let mockCatalogsArgument = "-UITestingMockCatalogs"
     static let simulateTransferArgument = "-UITestingSimulateTransfer"
+    /// `-UITestingSeedHighlights` (with `-UITestingSeedSampleBook`): the sample book has two highlights, one of them
+    /// longer than the card shows, as if made on the watch (#165).
+    static let seedHighlightsArgument = "-UITestingSeedHighlights"
     /// The seeded *Emma* (`-UITestingSeedCovers`).
     static let emmaHash = "00000000000000000000000000e00a01"
     static let bookTextsEnvironment = "UITESTING_BOOK_TEXTS"
@@ -352,6 +355,31 @@ enum UITesting {
     static var settingsShowsOnlyBookDetails: Bool {
         isActive && ProcessInfo.processInfo.arguments.contains(settingsBookDetailsOnlyArgument)
     }
+
+    /// The highlights mirrored from the watch: a throw-away store in UI-testing launches (seeded with
+    /// `-UITestingSeedHighlights`), the standard defaults otherwise.
+    @MainActor
+    static func makeHighlights() -> HighlightsModel {
+        guard isActive, let defaults = UserDefaults(suiteName: "uitesting-highlights-\(UUID().uuidString)") else {
+            return HighlightsModel()
+        }
+        let store = HighlightStore(defaults: defaults)
+        if ProcessInfo.processInfo.arguments.contains(seedHighlightsArgument) {
+            let book = sampleBook
+            let now = Date()
+            let whole = BookPosition(chapterIndex: 0, blockIndex: 1, characterOffset: book.chapters[0].blocks[1].text.count)
+            if let long = Highlight.make(from: BookPosition(chapterIndex: 0, blockIndex: 0), to: whole, in: book,
+                                         chapterTitle: book.chapters[0].title, createdAt: now.addingTimeInterval(-60)) {
+                store.add(long, documentHash: book.documentHash)
+            }
+            if let short = Highlight.make(from: BookPosition(chapterIndex: 0, blockIndex: 1),
+                                          to: BookPosition(chapterIndex: 0, blockIndex: 1, characterOffset: 19), in: book,
+                                          chapterTitle: book.chapters[0].title, createdAt: now) {
+                store.add(short, documentHash: book.documentHash)
+            }
+        }
+        return HighlightsModel(store: store)
+    }
     #else
     /// Release builds have no UI-testing launches.
     static var isActive: Bool { false }
@@ -359,6 +387,9 @@ enum UITesting {
     static var settingsShowsOnlyBookDetails: Bool { false }
     @MainActor
     static func makeLibrary() -> LibraryStore { LibraryStore() }
+
+    @MainActor
+    static func makeHighlights() -> HighlightsModel { HighlightsModel() }
     @MainActor
     static func makeSyncSettings() -> SyncSettings { SyncSettings() }
     @MainActor

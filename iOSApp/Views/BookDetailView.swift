@@ -17,6 +17,8 @@ struct BookDetailView: View {
     var sendToWatch: (LibraryEntry) -> Void
     @EnvironmentObject private var onlineMetadata: OnlineMetadataModel
     @EnvironmentObject private var dictionaries: DictionaryManager
+    /// The passages highlighted on the watch (#165).
+    @EnvironmentObject private var highlights: HighlightsModel
     @State private var showOnlineLookup = false
     @Environment(ReadestLibraryModel.self) private var readest: ReadestLibraryModel?
     @Environment(\.dismiss) private var dismiss
@@ -75,6 +77,9 @@ struct BookDetailView: View {
                 section(Text("Collections", comment: "Book detail section: the user collections the book is in")) {
                     collections(entry)
                 }
+                section(Text("Highlights", comment: "Book detail section: the passages highlighted on the Apple Watch")) {
+                    BookHighlightsSection(documentHash: entry.documentHash, highlights: highlights)
+                }
                 section(nil) { actions(entry) }
                 // Last, below the actions: the per-book sync switch (#167), only while a sync service is set up and
                 // the switch can do something: not for a book known to be outside the Readest library, which could
@@ -95,7 +100,11 @@ struct BookDetailView: View {
             .padding(.vertical, 8)
         }
         .background(Color(uiColor: .systemGroupedBackground))
-        .navigationTitle(entry.title)
+        // No title in the bar: a long title ("Alice’s Adventures in Wonderland") is cut there with "…", which the
+        // Text clipped audit flags at the largest text size, and a custom title view in its place is flagged as
+        // not supporting Dynamic Type. The header shows the whole title, wrapping, as a VoiceOver heading; screens
+        // pushed from here get the standard "Back".
+        .navigationTitle(Text(verbatim: ""))
         .accessibilityIdentifier("bookDetail")
     }
 

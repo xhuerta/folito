@@ -176,17 +176,37 @@ enum WatchUI {
                       "Typography editor did not open", file: file, line: line)
     }
 
-    /// Scrolls the current screen in small steps (about a third of the screen per drag, so a row just below the
-    /// edge is not skipped, as a full swipe does on a 40 mm watch) until `element` is hittable. Returns whether
-    /// it is.
+    /// Scrolls the current screen in small steps until `element` is hittable. Returns whether it is.
+    ///
+    /// Each step drags about a third of the screen slowly and holds at the end, so the list stops where the
+    /// finger does: a quick drag flings on, which carried rows past the screen, or, at the end of the list, left
+    /// the row sitting under the navigation bar (it is in the tree there but not hittable). A row seen above the
+    /// visible area is brought back down; if the end of the list comes without it, the list is searched back
+    /// towards the top.
     @discardableResult
     static func scrollToHittable(_ element: XCUIElement, in app: XCUIApplication, maxSteps: Int = 12) -> Bool {
-        var steps = 0
-        while !(element.exists && element.isHittable) && steps < maxSteps {
-            nudgeUp(app)
-            steps += 1
+        func found() -> Bool { element.exists && element.isHittable }
+        if found() { return true }
+        let height = app.windows.firstMatch.frame.height
+        for towardsEnd in [true, false] {
+            for _ in 0..<maxSteps {
+                // Above the visible area (under the bar, or scrolled past): drag the content back down.
+                let above = element.exists && element.frame.midY < height * 0.35
+                slowNudge(app, contentUp: towardsEnd && !above)
+                if found() { return true }
+            }
         }
-        return element.exists && element.isHittable
+        return found()
+    }
+
+    /// Drags the content by about a third of the screen without momentum: slowly, holding at the end.
+    static func slowNudge(_ app: XCUIApplication, contentUp: Bool) {
+        let window = app.windows.firstMatch
+        let lower = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+        let upper = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        let (start, end) = contentUp ? (lower, upper) : (upper, lower)
+        start.press(forDuration: 0.1, thenDragTo: end, withVelocity: XCUIGestureVelocity(rawValue: 150),
+                    thenHoldForDuration: 0.3)
     }
 
     /// Drags the content up by roughly a third of the screen.
@@ -459,6 +479,48 @@ enum WatchUI {
         guard title.hasPrefix("Chapter ") else { return nil }
         let digits = title.dropFirst("Chapter ".count).prefix { $0.isNumber }
         return digits.isEmpty ? nil : Int(digits)
+    }
+
+    // MARK: Highlights (#165)
+
+    /// Launch argument of the seeded highlight (with `seedSampleBook: true`): "Alice was beginning".
+    static let seededHighlightArguments = ["-UITestingSeedHighlights"]
+
+    /// Reading Options › Highlight…: opens the highlight picker. Returns whether it is on screen.
+    @discardableResult
+    static func openHighlightPicker(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        let button = element("highlightButton", in: app)
+        guard scrollToHittable(button, in: app) else {
+            fail("The reader menu did not offer Highlight…", in: app, file: file, line: line)
+            return false
+        }
+        button.tap()
+        guard element("highlightSetStartButton", in: app).waitForExistence(timeout: 8) else {
+            fail("The highlight picker did not open", in: app, file: file, line: line)
+            return false
+        }
+        return true
+    }
+
+    /// Reading Options › All Highlights, by identifier or by its label (a NavigationLink row may not carry the
+    /// identifier on watchOS). Returns whether the list is on screen.
+    @discardableResult
+    static func openHighlights(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        let byID = element("highlightsLink", in: app)
+        let byLabel = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "All Highlights")).element(boundBy: 0)
+        scrollToHittable(byID.exists ? byID : byLabel, in: app)
+        let link = byID.exists && byID.isHittable ? byID : byLabel
+        guard link.exists, link.isHittable else {
+            fail("All Highlights is not reachable", in: app, file: file, line: line)
+            return false
+        }
+        link.tap()
+        guard element("highlightRow", in: app).waitForExistence(timeout: 5) else {
+            fail("The highlight list shows no highlight", in: app, file: file, line: line)
+            return false
+        }
+        return true
     }
 
     /// Closes the sheet on screen (the reader menu) with its close button. Returns whether the reader shows again.

@@ -119,6 +119,8 @@ final class AppEnvironment: ObservableObject {
         guard connectivity == nil, !UITesting.isActive else { return }
         let sync = self.sync
         let typography = self.typography
+        let library = self.library
+        let positions = self.positions
         let receiver = ConnectivityReceiver(library: library,
                                             dictionaries: dictionaries,
                                             onDictionariesChanged: { [weak self] in self?.dictionariesChanged() },
@@ -126,8 +128,17 @@ final class AppEnvironment: ObservableObject {
                                             onTypography: { typography.applyRemote($0) },
                                             onSettingsChanged: { sync.configurationChanged() },
                                             bookSyncSwitches: { sync.switches(for: $0) },
-                                            onBookSync: { sync.applyRemote(switches: $0, readestLinked: $1) })
+                                            onBookSync: { sync.applyRemote(switches: $0, readestLinked: $1) },
+                                            onHighlights: { hash, list in
+                                                // Only for books stored here (a deleted book's highlights stay deleted).
+                                                guard library.entries.contains(where: { $0.documentHash == hash }) else { return }
+                                                if positions.highlights.merge(list, documentHash: hash) != nil {
+                                                    HighlightRelay.postMerged(documentHash: hash)
+                                                }
+                                            })
         typography.onLocalChange = { [weak receiver] _ in receiver?.publishLibrary() }
+        // Highlights made or deleted in the reader go to the iPhone (#165).
+        HighlightRelay.shared.send = { [weak receiver] hash, list in receiver?.sendHighlights(documentHash: hash, list: list) }
         // A per-book sync switch changed in the reader menu: the iPhone gets it with the library report (#167).
         sync.onBookSyncChanged = { [weak receiver] in receiver?.publishLibrary() }
         let complications = self.complications

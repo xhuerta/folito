@@ -168,6 +168,45 @@ final class WatchAccessibilityChecksTests: XCTestCase {
         try assertInteractiveElementsAreLabelled(app, screen: "Chapters")
     }
 
+    // MARK: Highlights (#165)
+
+    /// The highlight picker's controls are labelled (the cursor is one adjustable element, "Selected word"), and
+    /// the list's row reads the passage and its place in the book.
+    @MainActor
+    func testHighlightPickerAndList() throws {
+        let app = WatchUI.launch(seedSampleBook: true, extraArguments: WatchUI.seededHighlightArguments)
+        WatchUI.openReader(app)
+        WatchUI.openReaderMenu(app)
+        guard WatchUI.openHighlightPicker(app) else { return }
+        let cursor = WatchUI.element("highlightCursor", in: app)
+        XCTAssertEqual(cursor.label, "Selected word")
+        XCTAssertEqual(WatchUI.element("highlightSetStartButton", in: app).label, "Set Start")
+        try assertInteractiveElementsAreLabelled(app, screen: "Highlight picker")
+        WatchUI.element("highlightCancelButton", in: app).tap()
+        XCTAssertTrue(WatchUI.element("readerOptionsButton", in: app).waitForExistence(timeout: 5), "Cancel closes the picker")
+
+        WatchUI.openReaderMenu(app)
+        guard WatchUI.openHighlights(app) else { return }
+        let row = WatchUI.element("highlightRow", in: app)
+        XCTAssertTrue(row.label.contains("Alice was beginning"), "Row label: \(row.label)")
+        try assertInteractiveElementsAreLabelled(app, screen: "Highlights")
+    }
+
+    @MainActor
+    func testHighlightPickerAtAccessibilityXXXL() throws {
+        let app = WatchUI.launch(seedSampleBook: true, extraArguments: WatchUI.accessibilityXXXLArguments)
+        WatchUI.openReader(app)
+        WatchUI.openReaderMenu(app)
+        guard WatchUI.openHighlightPicker(app) else { return }
+        let setStart = WatchUI.element("highlightSetStartButton", in: app)
+        XCTAssertTrue(setStart.isHittable, "Set Start not hittable at AX5")
+        XCTAssertTrue(WatchUI.element("highlightNextWordButton", in: app).isHittable, "Next Word not hittable at AX5")
+        setStart.tap()
+        XCTAssertTrue(WatchUI.element("highlightSaveButton", in: app).waitForExistence(timeout: 5), "Save not shown at AX5")
+        XCTAssertTrue(WatchUI.element("highlightSaveButton", in: app).isHittable, "Save not hittable at AX5")
+        try assertInteractiveElementsAreLabelled(app, screen: "Highlight picker (AX5)")
+    }
+
     // MARK: Settings
 
     @MainActor
@@ -236,9 +275,9 @@ final class WatchAccessibilityChecksTests: XCTestCase {
         let stepper = WatchUI.element("textSizeStepper", in: app)
         XCTAssertTrue(WatchUI.scrollToHittable(stepper, in: app), "Text size stepper not reachable at AX5")
         assertStepperSpansRow(stepper, in: app, screen: "Reading Options (AX5)")
-        // The Chapters row is the menu's last row (#172); the menu grew by the auto-scroll row (#67): a few more
-        // small drags at this size.
-        guard WatchUI.openChapters(app, maxSteps: 16) else { return }
+        // The Chapters row is the menu's last row (#172); the menu grew by the auto-scroll row (#67) and the
+        // Highlights section (#165): a few more small drags at this size.
+        guard WatchUI.openChapters(app, maxSteps: 20) else { return }
         let chapter = WatchUI.element("chapterButton", in: app)
         XCTAssertTrue(WatchUI.scrollToHittable(chapter, in: app), "Chapter button not reachable at AX5")
         XCTAssertTrue(chapter.isSelected, "The current chapter must carry the selected trait at AX5")

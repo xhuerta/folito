@@ -275,6 +275,23 @@ VoiceOver action *Delete Bookmark*) to delete it. Bookmarks are stored per book 
 (`BookmarkStore` in ReaderCore, next to the reading position): they survive the iPhone sending the book again
 and are removed with the book or by *Settings › Reset*. They are not synced to the iPhone or Readest yet.
 
+## Highlights
+
+On the watch, *Reading Options › Highlights › Highlight…* opens a word picker on the paragraph at the top of
+the screen: turn the Digital Crown (or use the arrow buttons) to the first word, tap *Set Start*, move to the
+last word (the passage may run into the next paragraphs of the chapter) and tap *Save*. Highlighted text gets a
+subtle tinted background, tuned per theme so the text keeps its contrast. *All Highlights* lists the book's
+highlights, newest first, with the passage, the chapter and the percentage; tap one to jump there, swipe left
+(or use the VoiceOver action *Delete Highlight*) to delete it. With VoiceOver, every paragraph also has the
+actions *Highlight This Paragraph*, *Highlight to End of Paragraph* and, once highlighted, *Remove Highlight*.
+
+Highlights are stored per book next to the reading position (`HighlightStore` in ReaderCore). Each one keeps
+its start and end as stable positions plus crengine XPointers, so it finds its text again after the book is
+reprocessed, and it can be expressed as an EPUB CFI range (`HighlightCFI`) for the Readest sync to come (#70).
+The watch sends a book's highlights to the iPhone after every change (docs/WATCH_CONNECTIVITY.md,
+"Highlights"); the iPhone shows them in the book's details, where each can be copied, shared or deleted (the
+deletion reaches the watch too). They are not synced to Readest yet.
+
 ## Auto-scroll
 
 On the watch, *Reading Options › Auto-Scroll › Start Auto-Scroll* scrolls the text by itself. It is built but

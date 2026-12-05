@@ -46,6 +46,9 @@ enum UITesting {
     /// heading, a paragraph, a picture with a description, a picture that cannot be shown and more text, stored as a
     /// transfer from the iPhone stores it (the picture in the book's image folder), for the image viewer's tests (#71).
     static let seedIllustratedBookArgument = "-UITestingSeedIllustratedBook"
+    /// `-UITestingSeedHighlights` (with `-UITestingSeedSampleBook`): the sample book has one highlight ("Alice was
+    /// beginning", #165), so the highlight list and the tinted text can be audited without making one first.
+    static let seedHighlightsArgument = "-UITestingSeedHighlights"
 
     /// `-UITestingBlockHeights`: each reader block (and each block auto-scroll draws) carries its laid-out
     /// height as its accessibility value ("h=267.5"), so a UI test can compare whole heights even for a block
@@ -120,6 +123,7 @@ enum UITesting {
                 : args.contains(seedVariedBookArgument) ? variedBook
                 : args.contains(seedLongBookArgument) ? longBook : sampleBook
             seed(book, into: storage, scratch: root, unopened: args.contains(newBookArgument))
+            if args.contains(seedHighlightsArgument) { seedHighlight(in: book) }
         }
         // The toggle is an @AppStorage in the standard defaults: set it for this launch either way.
         if ProcessInfo.processInfo.arguments.contains(coversOffArgument) {
@@ -429,6 +433,16 @@ enum UITesting {
 
     /// A tiny public-domain text (Lewis Carroll, 1865), built in code: no book file ships in the app.
     /// Same content as the iPhone's UI-testing sample.
+    /// One highlight at the start of the book's first paragraph with text after the heading.
+    private static func seedHighlight(in book: ProcessedBook) {
+        guard let chapter = book.chapters.firstIndex(where: { $0.blocks.count > 1 }),
+              let highlight = Highlight.make(from: BookPosition(chapterIndex: chapter, blockIndex: 1),
+                                             to: BookPosition(chapterIndex: chapter, blockIndex: 1, characterOffset: 19),
+                                             in: book, chapterTitle: book.chapters[chapter].title,
+                                             createdAt: Date()) else { return }
+        HighlightStore(defaults: defaults).add(highlight, documentHash: book.documentHash)
+    }
+
     static let sampleBook: ProcessedBook = {
         let text = "Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do." // i18n-ignore: UI-test fixture (Debug only)
         let blocks = [
