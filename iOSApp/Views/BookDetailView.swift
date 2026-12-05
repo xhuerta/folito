@@ -100,18 +100,11 @@ struct BookDetailView: View {
             .padding(.vertical, 8)
         }
         .background(Color(uiColor: .systemGroupedBackground))
-        .navigationTitle(entry.title)
-        // The bar shows the title on one line, cut with "…" when long ("Alice’s Adventures in Wonderland"), which
-        // the Text clipped audit flags. The header below has the whole title (wrapping, a VoiceOver header), so
-        // the bar's copy is hidden from VoiceOver; `navigationTitle` still names the bar and the back button.
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Text(entry.title)
-                    .font(.headline)
-                    .lineLimit(1)
-                    .accessibilityHidden(true)
-            }
-        }
+        // No title in the bar: a long title ("Alice’s Adventures in Wonderland") is cut there with "…", which the
+        // Text clipped audit flags at the largest text size, and a custom title view in its place is flagged as
+        // not supporting Dynamic Type. The header shows the whole title, wrapping, as a VoiceOver heading; screens
+        // pushed from here get the standard "Back".
+        .navigationTitle(Text(verbatim: ""))
         .accessibilityIdentifier("bookDetail")
     }
 

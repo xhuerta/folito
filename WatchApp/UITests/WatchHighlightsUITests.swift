@@ -63,7 +63,9 @@ final class WatchHighlightsUITests: XCTestCase {
         guard WatchUI.openHighlights(app) else { return }
         let again = WatchUI.element("highlightRow", in: app)
         again.swipeLeft()
-        let delete = app.buttons["Delete"]
+        // watchOS draws the swipe action as a trash icon whose label is the symbol's name ("trash"), not "Delete"
+        // (CI job 145660522518); accept either.
+        let delete = app.buttons.matching(NSPredicate(format: "label IN %@", ["Delete", "trash"])).firstMatch
         guard delete.waitForExistence(timeout: 5) else {
             return WatchUI.fail("Swipe to delete offered no Delete button", in: app)
         }

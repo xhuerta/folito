@@ -51,9 +51,9 @@ a centred header (cover, title as a header, authors, "Book 2 of Dune"), the desc
 of `LabeledContent` rows (publisher, year, language, progress, time remaining, Apple Watch state, ISBN, size) and
 the actions. A long description is cut at a word with "…" and a **More** button (with a hint), rather than
 line-limited, so no text is clipped at any size. *Delete* uses the increased-contrast system red (system red text
-on a white row is about 3.6:1). The navigation bar shows the title on one line, cut with "…" when long, which the Text clipped
-audit flagged at AX5 ("Alice’s Adventures in Wonderland", PR #233); since the header has the whole title, the bar's
-copy is hidden from VoiceOver (`navigationTitle` still names the bar and the back button).
+on a white row is about 3.6:1). The navigation bar has no title: a long title was cut there with "…", which the Text clipped audit
+flags at AX5 ("Alice’s Adventures in Wonderland", PR #233), and a custom one-line title view instead was flagged as
+not supporting Dynamic Type. The header has the whole title as a heading.
 
 **Highlights in the book details (#165).** A *Highlights* section lists the passages highlighted on the Apple Watch,
 newest first: each row reads the passage (cut at a word with "…" when long) and "chapter · percentage", wraps at
