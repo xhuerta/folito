@@ -124,6 +124,33 @@ final class BookmarkTests: XCTestCase {
         XCTAssertEqual(list.add(b), .added(b))
     }
 
+    func testDeleteLeavesATombstoneForTheReadestSync() throws {
+        let a = mark(1, at: 1)
+        var list = BookmarkList([a])
+        XCTAssertTrue(list.remove(id: a.id, at: t0.addingTimeInterval(100)))
+        XCTAssertTrue(list.isEmpty)
+        let tombstone = try XCTUnwrap(list.bookmark(id: a.id))
+        XCTAssertTrue(tombstone.isDeleted)
+        XCTAssertEqual(tombstone.updatedAt, t0.addingTimeInterval(100))
+        XCTAssertFalse(list.contains(a.position), "a tombstone marks nothing")
+        // Its position can be bookmarked again under another id; the tombstone stays.
+        let again = mark(1, at: 200)
+        XCTAssertEqual(list.add(again), .added(again))
+        XCTAssertEqual(list.all.count, 2)
+        // Round trip keeps the tombstone; older data without the keys decodes as live, updated when made.
+        let decoded = try JSONDecoder().decode(BookmarkList.self, from: JSONEncoder().encode(list))
+        XCTAssertEqual(decoded, list)
+        let old = #"{"version":1,"bookmarks":[{"id":"\#(a.id.uuidString)","position":{"chapterIndex":0,"blockIndex":1},"createdAt":5}]}"#
+        let legacy = try XCTUnwrap(try JSONDecoder().decode(BookmarkList.self, from: Data(old.utf8)).items.first)
+        XCTAssertFalse(legacy.isDeleted)
+        XCTAssertEqual(legacy.updatedAt, legacy.createdAt)
+        // `replace` puts a copy in place whatever its position, keeping one visible bookmark per position.
+        var moved = again
+        moved.position = BookPosition(chapterIndex: 0, blockIndex: 7)
+        list.replace(moved)
+        XCTAssertEqual(list.items.map(\.position.blockIndex), [7])
+    }
+
     // MARK: Persistence
 
     func testEncodeDecodeRoundTrip() throws {
@@ -178,7 +205,10 @@ final class BookmarkTests: XCTestCase {
         XCTAssertEqual(reopened.remove(id: a2.id, documentHash: "a").items, [a1])
         XCTAssertEqual(store.load(documentHash: "a").items, [a1])
         store.remove(id: a1.id, documentHash: "a")
-        XCTAssertNil(store.all()["a"], "an empty list leaves no entry behind")
+        XCTAssertTrue(store.load(documentHash: "a").isEmpty)
+        XCTAssertEqual(store.all()["a"]?.all.count, 2, "deleted bookmarks stay as tombstones for the Readest sync")
+        store.save(BookmarkList(), documentHash: "a")
+        XCTAssertNil(store.all()["a"], "a list without any entry leaves no entry behind")
         XCTAssertEqual(Set(store.all().keys), ["b"])
 
         store.add(a1, documentHash: "a")

@@ -93,6 +93,7 @@ own message (next section).
 | `readStatus` | String, JSON object of read status marks per book (optional, see "Read status") |
 | `bookSync` | String, JSON object of per-book sync switches (optional, see "Per-book sync") |
 | `readestLinked` | [String], document hashes linked to a Readest row (optional, see "Per-book sync") |
+| `epubBooks` | [String], document hashes of the books imported from EPUB or KEPUB (optional, see "Per-book sync") |
 
 The phone always publishes a context (at least `type` + `settingsVersion`); each `updateApplicationContext`
 replaces the previous one.
@@ -297,8 +298,11 @@ queued `transferUserInfo` channel, which survives the other app not running and 
 - The watch merges only for books it stores (a deleted book's highlights are not recreated) and tells an open
   reader (`HighlightRelay.didMerge`). Deleting a book on either side, or *Settings › Reset* on the watch, drops its
   highlights there; nothing else is sent.
-- Older apps ignore the message type. The Readest sync of highlights (#70) is not done yet: the positions convert
-  to EPUB CFI ranges (`HighlightCFI`) and the timestamps / tombstones are already what a sync needs.
+- Older apps ignore the message type.
+- Readest (#70): the watch itself syncs a book's highlights (and bookmarks) with Readest's notes
+  (docs/READEST_SYNC.md, "Notes"). Highlights that come from Readest are merged into the watch's store and sent to
+  the iPhone with this same message, so the iPhone shows them like any other; nothing about notes goes from the
+  iPhone to Readest.
 
 ## Per-book sync (issue #167)
 
@@ -317,6 +321,11 @@ Which books sync with the active service (rules in docs/SYNC_CONNECTORS.md, "Whi
   **Absent means unknown**: the watch syncs every book, which is also how an older iPhone app behaves. The watch
   replaces its stored list with each settings context (only the settings context carries it; other messages do
   not touch it).
+- `epubBooks` (#70), phone -> watch only, in the `settings` context: the document hashes of the library's books
+  imported from EPUB or KEPUB (books imported before the format was recorded count as EPUB). Only these sync
+  their bookmarks and highlights with Readest (their XPointers are KOReader's); the other formats sync their
+  position by percentage only. **Absent means unknown** (an older iPhone app): the watch then syncs no notes. The
+  watch replaces its stored list with each settings context, like `readestLinked`.
 - The phone republishes the context after a refresh, upload or deletion in the Readest library, after a switch
   change and on every usual trigger (`syncWatchState()`); the watch publishes its library report after a switch
   change in the reader menu.

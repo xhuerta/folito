@@ -13,7 +13,7 @@ All of it lives in ReaderCore (`Packages/ReaderCore/Sources/ReaderCore/Sync/`), 
 |---|---|
 | `BookIdentity` | Every id Folito knows for a book: KOReader partial MD5 (= Readest `book_hash`), Readest `meta_hash`, file name, title, authors. Each connector picks what it needs. |
 | `ReadingPosition` | Connector-neutral position: KOReader XPointer, percentage (0...1), chapter, page / page count (Folito: block index + 1 / block count), timestamp, device id and name, and an optional EPUB CFI read from the service (never pushed). |
-| `SyncConnectorDescriptor` | Static description: stable `id`, English `displayName` and `summary` (the apps localize them), `capabilities` (progress pull / push; `annotations` reserved), `authKind` (none, username/password, email/password, token, OAuth), declarative `credentialFields` (the settings form), `storageKeys` (Keychain accounts), `staleCheckRequiresDeviceID`, `hosts`. |
+| `SyncConnectorDescriptor` | Static description: stable `id`, English `displayName` and `summary` (the apps localize them), `capabilities` (progress pull / push; `annotations`: bookmarks and highlights through `AnnotationSyncing`, Readest only, see docs/READEST_SYNC.md "Notes"), `authKind` (none, username/password, email/password, token, OAuth), declarative `credentialFields` (the settings form), `storageKeys` (Keychain accounts), `staleCheckRequiresDeviceID`, `hosts`. |
 | `SyncConnector` | A signed-in connection: `authorize()`, `fetchProgress(for: BookIdentity)`, `pushProgress(_:for:)`. |
 | `SyncConnectorFactory` | Builds connectors: `signIn(fields:)` turns the form into the credentials to store (KOSync: validation only; Readest: a password grant returning a session), `makeConnector(credentials:store:)`, `signOut`, `formValues`, `accountLabel`, and `watchCredentials(from:)`: what the watch gets (default: the stored credentials). It must never contain a password; KOSync returns server, user and the MD5 auth key instead (`kosync_key`). The conformance test checks that no secret typed in the form reaches the watch. |
 | `SyncCredentials` / `SyncCredentialStore` | A flat `[storageKey: String]` map; the store lets a connector persist rotated tokens. |
@@ -70,6 +70,9 @@ book off the server. `BookSyncPolicy.decide(requiresLibraryLink:linked:switchedO
   adds it to the list on the next settings update, so it starts syncing by itself. The iPhone sends the settings
   context again after each import and loads the Readest rows when it becomes active without them, so "unknown"
   stays short.
+- **Notes (#70).** A connector with `annotations` (Readest) also syncs a book's bookmarks and highlights
+  (`BookSyncSettings.syncsAnnotations`): only when the book syncs (above) and the iPhone listed it as an EPUB or
+  KEPUB (`epubBooks`); the other formats have no KOReader XPointers and sync their position by percentage only.
 - **Per-book switch.** "Sync Progress for This Book" (default on) in the iPhone book details and in the watch
   reader menu, for both connectors: a `BookSyncSwitch` (`on` + stamp in ms) per book, synced iPhone <-> watch with
   last writer wins (`BookSyncSwitchMerge`, the same rule as the read status). When it is off nothing about the

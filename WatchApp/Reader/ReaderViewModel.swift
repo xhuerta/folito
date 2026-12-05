@@ -1484,19 +1484,24 @@ final class ReaderViewModel: ObservableObject {
                                            chapterTitle: flat.chapterTitle(at: currentIndex, characterOffset: currentOffset),
                                            createdAt: now()) else { return nil }
         let result = bookmarks.add(bookmark)
-        if case .added = result { bookmarkStore.save(bookmarks, documentHash: documentHash) }
+        if case .added = result {
+            bookmarkStore.save(bookmarks, documentHash: documentHash)
+            annotationsChanged = true
+        }
         return result
     }
 
     func deleteBookmark(id: UUID) {
-        guard bookmarks.remove(id: id) else { return }
+        guard bookmarks.remove(id: id, at: now()) else { return }
         bookmarkStore.save(bookmarks, documentHash: documentHash)
+        annotationsChanged = true
     }
 
     /// Swipe to delete in the bookmark list (offsets into `bookmarks.items`).
     func deleteBookmarks(atOffsets offsets: IndexSet) {
-        bookmarks.remove(atOffsets: offsets)
+        bookmarks.remove(atOffsets: offsets, at: now())
         bookmarkStore.save(bookmarks, documentHash: documentHash)
+        annotationsChanged = true
     }
 
     /// Opens the book at `bookmark`: its XPointer found in this copy of the book, else its stored position,
@@ -1638,6 +1643,8 @@ final class ReaderViewModel: ObservableObject {
         let stored = highlightStore.load(documentHash: documentHash)
         guard stored != highlights else { return }
         highlights = stored
+        // A deletion made on the iPhone reaches Readest when the book is closed.
+        annotationsChanged = true
         highlightRanges = Self.tintedRanges(highlights, in: book, flat: flat)
     }
 
@@ -1645,6 +1652,7 @@ final class ReaderViewModel: ObservableObject {
         highlightStore.save(highlights, documentHash: documentHash)
         highlightRanges = Self.tintedRanges(highlights, in: book, flat: flat)
         relay.localChange(documentHash: documentHash, list: highlights)
+        annotationsChanged = true
     }
 
     /// The flat index of the block `position` is in; nil when the book has no such block.
@@ -1725,6 +1733,50 @@ final class ReaderViewModel: ObservableObject {
             remoteOffer = remote
             showRemoteOffer = true
         }
+        await syncAnnotations()
+    }
+
+    // MARK: Bookmarks and highlights with Readest (#70)
+
+    /// A bookmark or highlight changed since the book was opened: they are synced again when it is closed.
+    private(set) var annotationsChanged = false
+
+    /// Merges this book's bookmarks and highlights with the service's notes and sends what it lacks
+    /// (`SyncCoordinator.syncAnnotations`); nothing unless the book's notes sync (Readest, EPUB or KEPUB, book
+    /// syncing). What came from the service is shown at once and, for highlights, sent to the iPhone.
+    func syncAnnotations() async {
+        guard sync.syncsAnnotations(documentHash) else { return }
+        let run = annotationSync()
+        await run { [weak self] outcome in self?.annotationsMerged(outcome) }
+    }
+
+    /// The sync of this book's notes, holding only what it needs, so it also runs after the reader is gone.
+    private func annotationSync() -> @MainActor (_ onMerged: @escaping @MainActor (SyncCoordinator.AnnotationSyncOutcome) -> Void) async -> Void {
+        let sync = self.sync, identity = bookIdentity, book = self.book, flat = self.flat
+        let highlights = highlightStore, bookmarks = bookmarkStore, noteIDs = positions.readestNoteIDs
+        let relay = self.relay, hash = documentHash
+        return { onMerged in
+            await sync.syncAnnotations(book: identity, processed: book, highlights: highlights, bookmarks: bookmarks,
+                                       noteIDs: noteIDs,
+                                       chapterTitle: { p in
+                                           flat.flatIndex(for: p).flatMap { flat.chapterTitle(at: $0, characterOffset: p.characterOffset) }
+                                       },
+                                       onMerged: { outcome in
+                                           if outcome.highlightsChanged {
+                                               relay.localChange(documentHash: hash, list: highlights.load(documentHash: hash))
+                                           }
+                                           onMerged(outcome)
+                                       })
+        }
+    }
+
+    /// The service's notes were merged into the stores: show them.
+    private func annotationsMerged(_ outcome: SyncCoordinator.AnnotationSyncOutcome) {
+        if outcome.highlightsChanged {
+            highlights = highlightStore.load(documentHash: documentHash)
+            highlightRanges = Self.tintedRanges(highlights, in: book, flat: flat)
+        }
+        if outcome.bookmarksChanged { bookmarks = bookmarkStore.load(documentHash: documentHash) }
     }
 
     func acceptRemote() {
@@ -1876,5 +1928,11 @@ final class ReaderViewModel: ObservableObject {
         reportProgress(immediately: true)
         // Closing the book: always refresh the complications with the final position.
         publishComplication(force: true)
+        // Bookmarks and highlights changed while reading go to Readest now (#70).
+        if annotationsChanged, sync.syncsAnnotations(documentHash) {
+            annotationsChanged = false
+            let run = annotationSync()
+            Task { await run { _ in } }
+        }
     }
 }

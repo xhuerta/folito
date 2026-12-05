@@ -437,6 +437,64 @@ final class SyncCoordinator: ObservableObject {
         remoteMemory.remove(bookKey: document)
     }
 
+    // MARK: Bookmarks and highlights (#70)
+
+    /// What `syncAnnotations` did.
+    struct AnnotationSyncOutcome: Equatable {
+        var highlightsChanged = false
+        var bookmarksChanged = false
+        /// Notes sent to the service.
+        var pushed = 0
+    }
+
+    /// Whether `bookKey`'s bookmarks and highlights sync: the active service syncs notes (Readest), the book syncs
+    /// with it (switch on, in its library) and the iPhone reported it as an EPUB or KEPUB.
+    func syncsAnnotations(_ bookKey: String) -> Bool {
+        bookSync.syncsAnnotations(for: bookKey, connector: connector()?.descriptor)
+    }
+
+    /// Merges the book's bookmarks and highlights with the service's notes (`ReadestNotesSync`) and sends what the
+    /// service lacks. Runs when a book is opened and when it is closed after a change; a failure leaves everything
+    /// as it was for the next time (no queue: the whole state is compared on each run). Quiet: the reader's sync
+    /// status is not touched. `onMerged` runs right after the merged lists are saved, before the push, so an open
+    /// reader shows them (and keeps editing them) at once.
+    @discardableResult
+    func syncAnnotations(book: BookIdentity, processed: ProcessedBook, highlights: HighlightStore,
+                         bookmarks: BookmarkStore, noteIDs: ReadestNoteIDStore,
+                         chapterTitle: ((BookPosition) -> String?)? = nil,
+                         onMerged: (AnnotationSyncOutcome) -> Void = { _ in }) async -> AnnotationSyncOutcome? {
+        guard let notes = connector() as? AnnotationSyncing,
+              syncsAnnotations(book.key) else { return nil }
+        let remote: [ReadestNote]
+        do {
+            remote = try await notes.fetchNotes(for: book)
+        } catch {
+            Self.log.debug("notes fetch failed: \(String(describing: error), privacy: .public)")
+            return nil
+        }
+        // Read after the fetch, so an edit made while it ran is not lost.
+        let hash = processed.documentHash
+        let result = ReadestNotesSync.reconcile(book: processed, identity: book,
+                                                highlights: highlights.load(documentHash: hash),
+                                                bookmarks: bookmarks.load(documentHash: hash),
+                                                ids: noteIDs.load(documentHash: hash), remote: remote,
+                                                chapterTitle: chapterTitle)
+        if result.highlightsChanged { highlights.save(result.highlights, documentHash: hash) }
+        if result.bookmarksChanged { bookmarks.save(result.bookmarks, documentHash: hash) }
+        noteIDs.save(result.ids, documentHash: hash)
+        var outcome = AnnotationSyncOutcome(highlightsChanged: result.highlightsChanged,
+                                            bookmarksChanged: result.bookmarksChanged)
+        onMerged(outcome)
+        guard !result.push.isEmpty else { return outcome }
+        do {
+            try await notes.pushNotes(result.push)
+            outcome.pushed = result.push.count
+        } catch {
+            Self.log.debug("notes push failed: \(String(describing: error), privacy: .public)")
+        }
+        return outcome
+    }
+
     // MARK: Which books sync (#167)
 
     /// Whether `bookKey` syncs with the active service; nil while sync is off.
@@ -475,11 +533,13 @@ final class SyncCoordinator: ObservableObject {
         onBookSyncChanged?()
     }
 
-    /// What the iPhone sent in its settings context: its switches (merged, newer wins per book) and the books
-    /// linked to a Readest row (replaced; nil = the iPhone does not know, every book syncs as before).
+    /// What the iPhone sent in its settings context: its switches (merged, newer wins per book), the books
+    /// linked to a Readest row (replaced; nil = the iPhone does not know, every book syncs as before) and the
+    /// EPUB/KEPUB books (replaced; nil = unknown, no bookmarks or highlights sync).
     /// Returns whether a switch changed (the watch then reports its copy back).
     @discardableResult
-    func applyRemote(switches incoming: [String: BookSyncSwitch]?, readestLinked: Set<String>?) -> Bool {
+    func applyRemote(switches incoming: [String: BookSyncSwitch]?, readestLinked: Set<String>?,
+                     epubBooks: Set<String>? = nil) -> Bool {
         var settings = bookSync
         var switchesChanged = false
         if let incoming {
@@ -488,6 +548,7 @@ final class SyncCoordinator: ObservableObject {
             switchesChanged = !merged.changed.isEmpty
         }
         settings.readestLinked = readestLinked
+        settings.epubBooks = epubBooks
         guard settings != bookSync else { return false }
         bookSync = settings
         pruneUnsyncable()

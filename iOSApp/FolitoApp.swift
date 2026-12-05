@@ -141,6 +141,8 @@ struct FolitoApp: App {
         connectivity.readestLinkedProvider = {
             settings.isReadestActive ? readest.linkedHashes(in: library.entries) : nil
         }
+        // Bookmarks and highlights sync with Readest only for EPUB and KEPUB books (#70).
+        connectivity.epubBooksProvider = { WatchSchema.epubBooks(in: library.entries) }
         library.onBookSyncChanged = { connectivity.syncWatchState() }
         connectivity.onWatchBookSync = { _ = library.mergeBookSyncSwitches($0) }
         readest.onRowsChanged = { connectivity.syncWatchState() }

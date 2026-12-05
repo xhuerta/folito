@@ -33,6 +33,23 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(WatchSchema.deleteBook(hash: "h")["type"] as? String, "delete_book")
     }
 
+    /// #70: the settings context lists the EPUB and KEPUB books (older entries without a format are EPUB), the only
+    /// ones whose bookmarks and highlights the watch syncs with Readest.
+    func testSettingsContextListsTheEPUBBooks() {
+        func entry(_ hash: String, _ format: BookFormat?) -> LibraryEntry {
+            var e = LibraryEntry(documentHash: hash, title: "T", author: "A", fileName: "\(hash).wrbook", size: 5,
+                                 importedAt: Date(), sentToWatch: true)
+            e.format = format?.rawValue
+            return e
+        }
+        let books = WatchSchema.epubBooks(in: [entry("old", nil), entry("e", .epub), entry("k", .kepub),
+                                               entry("t", .txt), entry("m", .azw3)])
+        XCTAssertEqual(books, ["old", "e", "k"])
+        let context = WatchSchema.settingsContext(typography: nil, epubBooks: books)
+        XCTAssertEqual(BookSyncWire.epubBooks(from: context), books)
+        XCTAssertNil(WatchSchema.settingsContext(typography: nil)[BookSyncWire.epubBooksKey], "unknown: no key")
+    }
+
     func testSchemaCarriesCoverAndReadsProgress() {
         let e = LibraryEntry(documentHash: "h", title: "T", author: "A", fileName: "h.wrbook", size: 5,
                              importedAt: Date(), sentToWatch: false)

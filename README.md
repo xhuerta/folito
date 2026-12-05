@@ -194,6 +194,7 @@ Choose **Readest** and sign in with the email and password of an existing Reades
 - The iPhone signs in once and sends the session to the watch, which syncs and renews it on its own. The password is never stored. *Sign Out* removes the session from both devices.
 - Books are matched by the same file hash KOReader uses (plus Readest's metadata hash), so use the **same EPUB file** on every device.
 - Positions are KOReader XPointers at paragraph granularity. The Readest apps only move forward automatically, so going back on the watch doesn't pull an open Readest app back.
+- **Bookmarks and highlights** of EPUB and KEPUB books sync with Readest too, as Readest notes: those made on the watch show in the Readest apps (and on KOReader devices with the Readest plugin), and bookmarks and highlights made there show on the watch (and the highlights in the book's details on the iPhone). The watch syncs them when a book is opened and, after a change, when it is closed; a highlight that runs into the next chapter file is sent as one note per file. Every Readest highlight (underline and squiggly too) shows as a normal Folito highlight; its color and note stay in Readest. Books in other formats, and KOReader Sync, sync only the reading position. "Sync Progress for This Book" turned off keeps the book's notes off Readest as well.
 - Folito is not affiliated with Readest; it uses the same sync API as Readest's own KOReader plugin. Details and limitations: [docs/READEST_SYNC.md](docs/READEST_SYNC.md).
 
 **Readest library on the iPhone.** While you are signed in to Readest, the iPhone Library also lists the books in
@@ -273,7 +274,9 @@ it is marked the button reads *Bookmarked*). *All Bookmarks* lists the book's bo
 the chapter, the first words at the mark and the percentage; tap one to jump there, swipe left (or use the
 VoiceOver action *Delete Bookmark*) to delete it. Bookmarks are stored per book on the watch only
 (`BookmarkStore` in ReaderCore, next to the reading position): they survive the iPhone sending the book again
-and are removed with the book or by *Settings › Reset*. They are not synced to the iPhone or Readest yet.
+and are removed with the book or by *Settings › Reset*. They are not synced to the iPhone. With Readest as the sync
+service they sync with Readest's bookmarks (EPUB and KEPUB books, see [Readest](#readest-your-readest-account)); a
+deleted bookmark is kept as a small tombstone so the deletion reaches Readest.
 
 ## Highlights
 
@@ -287,10 +290,12 @@ actions *Highlight This Paragraph*, *Highlight to End of Paragraph* and, once hi
 
 Highlights are stored per book next to the reading position (`HighlightStore` in ReaderCore). Each one keeps
 its start and end as stable positions plus crengine XPointers, so it finds its text again after the book is
-reprocessed, and it can be expressed as an EPUB CFI range (`HighlightCFI`) for the Readest sync to come (#70).
+reprocessed, and it can be expressed as an EPUB CFI range (`HighlightCFI`).
 The watch sends a book's highlights to the iPhone after every change (docs/WATCH_CONNECTIVITY.md,
 "Highlights"); the iPhone shows them in the book's details, where each can be copied, shared or deleted (the
-deletion reaches the watch too). They are not synced to Readest yet.
+deletion reaches the watch too). With Readest as the sync service, the highlights of EPUB and KEPUB books sync with
+Readest's annotations, both ways (see [Readest](#readest-your-readest-account) and
+[docs/READEST_SYNC.md](docs/READEST_SYNC.md), "Notes").
 
 ## Auto-scroll
 
@@ -430,7 +435,8 @@ The whole process (build, sign with cloud signing and upload to TestFlight) runs
 - TXT and FB2 books have no KOReader-compatible XPointers (KOReader lays these formats out differently): their
   progress syncs with KOReader / Readest by percentage. The same goes for HTML and HTMLZ books, which Folito cuts into
   chapters at their headings while KOReader reads them as one document, and for MOBI, AZW and AZW3 books, whose
-  XPointers are Folito's own (KOReader lays Mobipocket books out differently and doesn't read KF8).
+  XPointers are Folito's own (KOReader lays Mobipocket books out differently and doesn't read KF8). Bookmarks and
+  highlights of these books do not sync with Readest.
 
 ## Development
 

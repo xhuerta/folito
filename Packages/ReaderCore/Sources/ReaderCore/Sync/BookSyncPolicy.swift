@@ -108,10 +108,24 @@ public struct BookSyncSettings: Sendable, Equatable, Codable {
     public var readestLinked: Set<String>?
     /// Per-book switches; a book without one is on.
     public var switches: [String: BookSyncSwitch]
+    /// Document hashes of the books imported from EPUB or KEPUB, whose XPointers are KOReader's (#70); nil =
+    /// unknown (an iPhone that has not reported it). Only these sync their bookmarks and highlights: the other
+    /// formats sync their position by percentage and their notes not at all.
+    public var epubBooks: Set<String>?
 
-    public init(readestLinked: Set<String>? = nil, switches: [String: BookSyncSwitch] = [:]) {
+    public init(readestLinked: Set<String>? = nil, switches: [String: BookSyncSwitch] = [:],
+                epubBooks: Set<String>? = nil) {
         self.readestLinked = readestLinked
         self.switches = switches
+        self.epubBooks = epubBooks
+    }
+
+    /// Whether the book's bookmarks and highlights sync with the connector: it syncs them
+    /// (`SyncCapabilities.annotations`), the book syncs (`decision`) and it is known to be an EPUB or KEPUB.
+    public func syncsAnnotations(for bookKey: String, connector: SyncConnectorDescriptor?) -> Bool {
+        guard let connector, connector.capabilities.contains(.annotations),
+              decision(for: bookKey, connector: connector)?.syncs == true else { return false }
+        return epubBooks?.contains(bookKey) == true
     }
 
     public func isSwitchedOn(_ bookKey: String) -> Bool { switches[bookKey]?.isOn ?? true }
@@ -137,12 +151,13 @@ public struct BookSyncSettings: Sendable, Equatable, Codable {
         return decision(for: bookKey, requiresLibraryLink: connector.requiresLibraryLink)
     }
 
-    enum CodingKeys: String, CodingKey { case readestLinked, switches }
+    enum CodingKeys: String, CodingKey { case readestLinked, switches, epubBooks }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         readestLinked = try? c.decodeIfPresent(Set<String>.self, forKey: .readestLinked)
         switches = (try? c.decodeIfPresent([String: BookSyncSwitch].self, forKey: .switches)) ?? [:]
+        epubBooks = try? c.decodeIfPresent(Set<String>.self, forKey: .epubBooks)
     }
 }
 
@@ -152,9 +167,24 @@ public struct BookSyncSettings: Sendable, Equatable, Codable {
 ///  - `readestLinked`: iPhone -> watch only (`settings` context), the array of document hashes linked to a Readest
 ///    row. Present (possibly empty) only while the iPhone knows the Readest library; absent = unknown, and the
 ///    watch then syncs every book as earlier versions did.
+///  - `epubBooks`: iPhone -> watch only (`settings` context), the array of document hashes of the library's books
+///    imported from EPUB or KEPUB (#70). Absent = unknown: the watch then syncs no bookmarks or highlights.
 public enum BookSyncWire {
     public static let switchesKey = "bookSync"
     public static let readestLinkedKey = "readestLinked"
+    public static let epubBooksKey = "epubBooks"
+
+    /// Nothing when unknown (nil); a sorted array otherwise.
+    public static func context(epubBooks: Set<String>?) -> [String: Any] {
+        guard let epubBooks else { return [:] }
+        return [epubBooksKey: epubBooks.filter { !$0.isEmpty }.sorted()]
+    }
+
+    /// The EPUB/KEPUB books of a context; nil when the context does not carry the key (unknown).
+    public static func epubBooks(from info: [String: Any]) -> Set<String>? {
+        guard let list = info[epubBooksKey] as? [String] else { return nil }
+        return Set(list.filter { !$0.isEmpty })
+    }
 
     /// Nothing for an empty map (older apps simply never see the key).
     public static func context(switches: [String: BookSyncSwitch]) -> [String: Any] {
