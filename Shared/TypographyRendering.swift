@@ -35,6 +35,8 @@ struct ReaderRenderStyle: Equatable {
     let secondaryColor: Color
     /// Links and glyphs drawn over the page (meets 4.5:1 against `background` in every theme).
     let accentColor: Color
+    /// Background of highlighted passages (#165): a subtle tint that keeps the text's contrast in every theme.
+    let highlightColor: Color
     let alignment: TextAlignment
     let frameAlignment: Alignment
     private let fonts: [BlockStyle: Font]
@@ -54,6 +56,7 @@ struct ReaderRenderStyle: Equatable {
         textColor = palette.text.color
         secondaryColor = palette.secondaryText.color
         accentColor = palette.accent.color
+        highlightColor = palette.highlight.color
         alignment = t.alignment == .center ? .center : .leading
         frameAlignment = t.alignment == .center ? .center : .leading
         var fonts: [BlockStyle: Font] = [:]
@@ -140,13 +143,19 @@ final class AttributedBlockCache: @unchecked Sendable {
 struct BlockStyledText: View, Equatable {
     let block: Block
     let style: ReaderRenderStyle
+    /// Highlighted passages of the block (#165), as character ranges of its text; tinted with the style's
+    /// highlight colour.
+    var highlights: [Range<Int>] = []
 
     var body: some View {
         let spec = style.spec(for: block.style)
         let font = style.font(for: block.style)
-        // Note markers (#66) take the accent colour, which depends on the style: applied here, not cached.
-        let base = Text(BlockText.markingNotes(AttributedBlockCache.shared.attributed(for: block), text: block.text,
-                                               notes: block.notes ?? [], color: style.accentColor))
+        // Note markers (#66) take the accent colour, which depends on the style: applied here, not cached; so do
+        // highlights, which change while reading.
+        let notes = BlockText.markingNotes(AttributedBlockCache.shared.attributed(for: block), text: block.text,
+                                           notes: block.notes ?? [], color: style.accentColor)
+        let base = Text(BlockText.markingHighlights(notes, text: block.text, ranges: highlights,
+                                                    color: style.highlightColor))
             .tracking(style.typography.tracking)
         let content = Group {
             if spec.showsBullet {

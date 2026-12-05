@@ -82,6 +82,8 @@ struct ReaderView: View {
     @AppStorage(ReaderSettings.tapToLookUpKey) private var tapToLookUp = true
     @State private var showMenu = false
     @State private var lookupAfterMenu = false
+    /// "Highlight…" in the menu (#165): opens the highlight picker once the menu is gone.
+    @State private var highlightAfterMenu = false
     /// Auto-hide state, updated on every scroll frame without re-rendering the view; `barHidden` mirrors
     /// its `isHidden` and changes only when the bar actually hides or shows.
     @State private var autoHide = BarAutoHideBox()
@@ -412,6 +414,11 @@ struct ReaderView: View {
                 // From the menu: start on the word at the reading line.
                 model.beginLookup(at: model.currentIndex, characterOffset: model.currentOffset)
             }
+            if highlightAfterMenu {
+                highlightAfterMenu = false
+                // From the menu: the cursor starts on the word at the reading line.
+                model.beginHighlight(at: model.currentIndex, characterOffset: model.currentOffset)
+            }
             // While auto-scroll shows the text, the hand-back already brings the scroll view to the exact point
             // (a re-anchor goes to the start of a word); a layout change ends the window and re-anchors anyway.
             if autoScrollWindow == nil { model.reanchor() }
@@ -424,6 +431,7 @@ struct ReaderView: View {
             ReaderMenuView(model: model,
                            syncNote: visibleSyncStatus.flatMap { WatchMessages.syncExplanation($0, failure: sync.failure) },
                            onLookup: { lookupAfterMenu = true },
+                           onHighlight: { highlightAfterMenu = true },
                            onAutoScroll: { autoScrollAfterMenu = true })
                 .environmentObject(typography)
         }
@@ -439,6 +447,12 @@ struct ReaderView: View {
             WordLookupSheet(text: model.flat.blocks[target.index].text,
                             language: model.bookLanguage, provider: model.dictionary,
                             initialCharacterOffset: target.characterOffset)
+        }
+        // The highlight picker (#165): the start word, then the end word; Save keeps the passage.
+        .sheet(item: $model.highlightTarget) { target in
+            HighlightPickerSheet(selection: target.selection) { range in
+                HighlightFeedback.saved(model.saveHighlight(range))
+            }
         }
         .alert(Text("Continue Where You Left Off?", comment: "Title of the offer to jump to the position saved by another device"),
                isPresented: $model.showRemoteOffer) {
@@ -498,7 +512,7 @@ extension ReaderView {
         ForEach(model.window, id: \.self) { index in
             // A text block, or an image block (#71) whose picture is decoded only near the reading position.
             ReaderBlockView(block: model.flat.blocks[index], style: style, files: model.imageFiles,
-                            loadsImage: model.loadsImage(at: index))
+                            loadsImage: model.loadsImage(at: index), highlights: model.highlightRanges[index] ?? [])
                 .equatable()
                 .modifier(UITestBlockHeight())
                 .contentShape(Rectangle())
@@ -506,6 +520,16 @@ extension ReaderView {
                 .modifier(ReaderRowActions(isImage: model.flat.blocks[index].isImage,
                                            lookUp: { model.beginLookup(at: index) },
                                            openImage: { _ = model.showImage(at: index) }))
+                // Highlights (#165): announced with the paragraph, and made without the crown.
+                .modifier(HighlightAccessibility(isImage: model.flat.blocks[index].isImage,
+                                                 coverage: model.highlightCoverage(at: index),
+                                                 highlightParagraph: {
+                                                     HighlightFeedback.saved(model.highlightParagraph(at: index, fromReadingLine: false))
+                                                 },
+                                                 highlightToEnd: {
+                                                     HighlightFeedback.saved(model.highlightParagraph(at: index, fromReadingLine: true))
+                                                 },
+                                                 remove: { HighlightFeedback.removed(model.removeHighlights(inBlock: index)) }))
                 // One action per note reference in the block ("Footnote 3"), opening the note (#66).
                 .modifier(NoteAccessibilityActions(notes: model.flat.blocks[index].notes ?? []) { note in
                     model.showNote(note, inBlock: index)
@@ -627,7 +651,8 @@ extension ReaderView {
 
     /// A sheet or an alert covers the text (the menu, a note, the word lookup, a sync or finish offer).
     fileprivate var coversReader: Bool {
-        showMenu || model.openNote != nil || model.openImage != nil || model.lookupBlockIndex != nil || model.showRemoteOffer
+        showMenu || model.openNote != nil || model.openImage != nil || model.lookupBlockIndex != nil
+            || model.highlightTarget != nil || model.showRemoteOffer
             || model.showFinishOffer
     }
 
@@ -661,7 +686,7 @@ extension ReaderView {
                 let dy = autoScrollOrigin.y - origin.y
                 TimelineView(.animation(minimumInterval: nil, paused: model.autoScroll != .running)) { context in
                     AutoScrollColumn(blocks: model.flat.blocks, first: window.first, last: window.last, style: style,
-                                     files: model.imageFiles,
+                                     files: model.imageFiles, highlights: model.highlightRanges,
                                      width: autoScrollTextWidth > 0 ? autoScrollTextWidth
                                                                     : max(geo.size.width - 2 * margin, 0))
                         .equatable()
@@ -1191,18 +1216,21 @@ private struct AutoScrollColumn: View, Equatable {
     let last: Int
     let style: ReaderRenderStyle
     let files: BookImageFiles?
+    /// The reader's highlighted ranges per flat block (#165), tinted here too.
+    let highlights: [Int: [Range<Int>]]
     let width: CGFloat
 
     static func == (lhs: AutoScrollColumn, rhs: AutoScrollColumn) -> Bool {
         lhs.first == rhs.first && lhs.last == rhs.last && lhs.width == rhs.width
-            && lhs.blocks.count == rhs.blocks.count && lhs.style == rhs.style
+            && lhs.blocks.count == rhs.blocks.count && lhs.style == rhs.style && lhs.highlights == rhs.highlights
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: style.typography.paragraphSpacing) {
             ForEach(first...max(first, min(last, blocks.count - 1)), id: \.self) { index in
                 // The same row view as the scroll view's; the window is a screen or two, so its pictures are decoded.
-                ReaderBlockView(block: blocks[index], style: style, files: files, loadsImage: true)
+                ReaderBlockView(block: blocks[index], style: style, files: files, loadsImage: true,
+                                highlights: highlights[index] ?? [])
                     .equatable()
                     // In a scroll view every block gets its full height. Here the stack is offered one screen,
                     // and without this the blocks shared it: each was cut to a line or two ending in "…".
@@ -1233,6 +1261,64 @@ private struct ReaderRowActions: ViewModifier {
             content.accessibilityAction { openImage() }
         } else {
             content.accessibilityAction(named: Text("Look Up a Word")) { lookUp() }
+        }
+    }
+}
+
+/// Highlights on a reader row (#165): its accessibility value says when it is highlighted ("Highlighted",
+/// "Partly highlighted"), and text rows have the actions *Highlight This Paragraph*, *Highlight to End of
+/// Paragraph* (from the word at the reading line when it is in this paragraph) and, when highlighted, *Remove
+/// Highlight*: VoiceOver users highlight without the word-by-word crown picker.
+private struct HighlightAccessibility: ViewModifier {
+    let isImage: Bool
+    let coverage: ReaderViewModel.HighlightCoverage
+    let highlightParagraph: () -> Void
+    let highlightToEnd: () -> Void
+    let remove: () -> Void
+
+    func body(content: Content) -> some View {
+        if isImage {
+            content
+        } else {
+            content
+                .modifier(HighlightValue(coverage: coverage))
+                .accessibilityAction(named: Text("Highlight This Paragraph",
+                                                 comment: "VoiceOver action on a reader paragraph: highlights all of it")) { highlightParagraph() }
+                .accessibilityAction(named: Text("Highlight to End of Paragraph",
+                                                 comment: "VoiceOver action on a reader paragraph: highlights from the word at the reading line to the end of the paragraph")) { highlightToEnd() }
+                .modifier(RemoveHighlightAction(isOn: coverage != .none, remove: remove))
+        }
+    }
+}
+
+/// "Highlighted" / "Partly highlighted" as the row's accessibility value; nothing on a row without highlights
+/// (so other values, such as the UI tests' block heights, are left alone).
+private struct HighlightValue: ViewModifier {
+    let coverage: ReaderViewModel.HighlightCoverage
+
+    func body(content: Content) -> some View {
+        switch coverage {
+        case .none:
+            content
+        case .partial:
+            content.accessibilityValue(Text("Partly highlighted",
+                                            comment: "VoiceOver value of a reader paragraph with a highlighted passage in it"))
+        case .full:
+            content.accessibilityValue(Text("Highlighted", comment: "VoiceOver value of a reader paragraph that is highlighted"))
+        }
+    }
+}
+
+private struct RemoveHighlightAction: ViewModifier {
+    let isOn: Bool
+    let remove: () -> Void
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content.accessibilityAction(named: Text("Remove Highlight",
+                                                    comment: "VoiceOver action on a highlighted reader paragraph: deletes its highlights")) { remove() }
+        } else {
+            content
         }
     }
 }

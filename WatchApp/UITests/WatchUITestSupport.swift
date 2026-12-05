@@ -461,6 +461,48 @@ enum WatchUI {
         return digits.isEmpty ? nil : Int(digits)
     }
 
+    // MARK: Highlights (#165)
+
+    /// Launch argument of the seeded highlight (with `seedSampleBook: true`): "Alice was beginning".
+    static let seededHighlightArguments = ["-UITestingSeedHighlights"]
+
+    /// Reading Options › Highlight…: opens the highlight picker. Returns whether it is on screen.
+    @discardableResult
+    static func openHighlightPicker(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        let button = element("highlightButton", in: app)
+        guard scrollToHittable(button, in: app) else {
+            fail("The reader menu did not offer Highlight…", in: app, file: file, line: line)
+            return false
+        }
+        button.tap()
+        guard element("highlightSetStartButton", in: app).waitForExistence(timeout: 8) else {
+            fail("The highlight picker did not open", in: app, file: file, line: line)
+            return false
+        }
+        return true
+    }
+
+    /// Reading Options › All Highlights, by identifier or by its label (a NavigationLink row may not carry the
+    /// identifier on watchOS). Returns whether the list is on screen.
+    @discardableResult
+    static func openHighlights(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        let byID = element("highlightsLink", in: app)
+        let byLabel = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "All Highlights")).element(boundBy: 0)
+        scrollToHittable(byID.exists ? byID : byLabel, in: app)
+        let link = byID.exists && byID.isHittable ? byID : byLabel
+        guard link.exists, link.isHittable else {
+            fail("All Highlights is not reachable", in: app, file: file, line: line)
+            return false
+        }
+        link.tap()
+        guard element("highlightRow", in: app).waitForExistence(timeout: 5) else {
+            fail("The highlight list shows no highlight", in: app, file: file, line: line)
+            return false
+        }
+        return true
+    }
+
     /// Closes the sheet on screen (the reader menu) with its close button. Returns whether the reader shows again.
     @discardableResult
     static func closeSheet(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> Bool {

@@ -19,7 +19,7 @@ shard is worse than an extra one. An empty path list (nightly, manual run, unrea
 
 Shards (accessibility.yml, job `ios`):
   library   Library empty, with Readest (online, offline, the local row)
-  book      Library with one book, Book detail, Find Details Online, Settings > Book Details
+  book      Library with one book, Book detail (also with highlights), Find Details Online, Settings > Book Details
   catalogs  Catalogs list, Add Catalog (two sizes), a catalog page, a catalog book
   signin    Sign-in needed, Sign In, Edit Catalog, catalog search
   browse    Library search, no results (two sizes), By Author, By Series, By Collection and the Collections
@@ -68,6 +68,8 @@ SHARDS_FOR_PATH = {
     # What search, sort and By Author / By Series / By Collection know about each Library row: every Library list with books
     # (the Readest rows of `library`, the one book of `book`) and the browse audits.
     "iOSApp/Library/LibraryBrowseFacts.swift": ["library", "book", "browse"],
+    # The Highlights card of the book details (#165), audited by testBookDetailHighlightsAudit.
+    "iOSApp/Views/BookHighlightsSection.swift": ["book"],
     # The sample book's badge on Library rows.
     "iOSApp/Views/SampleBadge.swift": ["library", "book"],
 }
@@ -124,6 +126,8 @@ def self_test():
         (["iOSApp/Views/OnlineMatchSheet.swift"], ["ios"], ["book", "catalogs", "signin"]),
         (["iOSApp/Views/SettingsView.swift"], ["ios"], ["book", "rest"]),
         (["iOSApp/Views/TypographySettingsView.swift"], ["ios"], ["rest"]),
+        (["iOSApp/Views/BookHighlightsSection.swift"], ["ios"], ["book"]),
+        (["iOSApp/Library/HighlightsModel.swift"], ["ios"], a),
         (["iOSApp/Resources/Acknowledgements/License-X.txt"], ["ios"], ["rest"]),
         (["iOSApp/Views/CatalogsView.swift", "iOSApp/Views/SyncSettingsView.swift"], ["ios"], ["catalogs", "signin", "rest"]),
         (["iOSApp/Library/LibraryBrowseFacts.swift"], ["ios"], ["library", "book", "browse"]),

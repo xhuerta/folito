@@ -66,6 +66,24 @@ enum BlockText {
         return marked
     }
 
+    /// `attributed` with the character ranges `ranges` of `text` (highlights, #165) on a `color` background.
+    /// Ranges outside the text are clamped or dropped. Returns `attributed` unchanged without ranges.
+    static func markingHighlights(_ attributed: AttributedString, text: String, ranges: [Range<Int>],
+                                  color: Color) -> AttributedString {
+        guard !ranges.isEmpty else { return attributed }
+        var marked = attributed
+        let count = text.count
+        for range in ranges {
+            let lower = min(max(range.lowerBound, 0), count), upper = min(max(range.upperBound, 0), count)
+            guard lower < upper else { continue }
+            let lo = text.index(text.startIndex, offsetBy: lower)
+            let hi = text.index(lo, offsetBy: upper - lower)
+            guard let r = Range<AttributedString.Index>(lo..<hi, in: marked) else { continue }
+            marked[r].backgroundColor = color
+        }
+        return marked
+    }
+
     /// Font size multiplier relative to the user's base size (headings at default heading scale).
     static func scale(for style: BlockStyle) -> Double { style.baseScale }
 

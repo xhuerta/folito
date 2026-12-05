@@ -767,6 +767,21 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    /// The Highlights card of the book details (#165): two highlights seeded as if made on the watch
+    /// (`-UITestingSeedHighlights`), each with its chapter and place, Copy, Share and Delete.
+    @MainActor
+    func testBookDetailHighlightsAudit() throws {
+        try auditScreen("Book detail (highlights)", seedSampleBook: true, extraArguments: ["-UITestingSeedHighlights"]) { app in
+            let row = app.descendants(matching: .any)["libraryRow"]
+            for _ in 0..<8 where !(row.exists && row.isHittable) { Self.scrollDown(app) }
+            XCTAssertTrue(row.exists, "Sample book not shown")
+            row.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["bookDetail"].waitForExistence(timeout: 5), "Detail did not open")
+            XCTAssertTrue(app.descendants(matching: .any)["bookDetailHighlight"].waitForExistence(timeout: 5),
+                          "Seeded highlights not shown")
+        }
+    }
+
     /// *Find Details Online* with a mocked Open Library (`-UITestingMockOnlineMetadata`): the sheet with one match
     /// (cover, title, author, year, description, the separate Use actions). docs/ONLINE_METADATA.md.
     @MainActor

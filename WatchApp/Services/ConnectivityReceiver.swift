@@ -27,6 +27,8 @@ import ReaderCore
 ///    hashes linked to a Readest row) phone -> watch only, absent = unknown (every book syncs, as before)
 ///  - watch -> phone: `{ type: "book_removed", documentHash, watchID }` when the user deletes a book here
 ///    (sendMessage when reachable, else transferUserInfo)
+///  - highlights (#165), both directions: `{ type: "highlights", documentHash, highlights }` (userInfo; the book's
+///    whole `HighlightList` as a JSON string, tombstones included), merged by timestamp (`HighlightsWire`)
 /// WCSessionDelegate callbacks arrive on a background queue; all heavy work is hopped off the main actor.
 final class ConnectivityReceiver: NSObject, WCSessionDelegate {
     static let typeKey = "type"
@@ -191,6 +193,8 @@ final class ConnectivityReceiver: NSObject, WCSessionDelegate {
     private let bookSyncSwitches: @MainActor (Set<String>) -> [String: BookSyncSwitch]
     /// The iPhone's switches and Readest links arrived; returns whether a switch changed here.
     private let onBookSync: @MainActor ([String: BookSyncSwitch]?, Set<String>?) -> Bool
+    /// The iPhone's copy of a book's highlights arrived (#165).
+    private let onHighlights: @MainActor (String, HighlightList) -> Void
 
     init(library: BookLibrary,
          dictionaries: InstalledDictionaries,
@@ -199,7 +203,8 @@ final class ConnectivityReceiver: NSObject, WCSessionDelegate {
          onTypography: @escaping @MainActor (ReaderTypography) -> Void,
          onSettingsChanged: @escaping @MainActor () -> Void,
          bookSyncSwitches: @escaping @MainActor (Set<String>) -> [String: BookSyncSwitch] = { _ in [:] },
-         onBookSync: @escaping @MainActor ([String: BookSyncSwitch]?, Set<String>?) -> Bool = { _, _ in false }) {
+         onBookSync: @escaping @MainActor ([String: BookSyncSwitch]?, Set<String>?) -> Bool = { _, _ in false },
+         onHighlights: @escaping @MainActor (String, HighlightList) -> Void = { _, _ in }) {
         self.library = library
         self.dictionaries = dictionaries
         self.onDictionariesChanged = onDictionariesChanged
@@ -208,6 +213,7 @@ final class ConnectivityReceiver: NSObject, WCSessionDelegate {
         self.onSettingsChanged = onSettingsChanged
         self.bookSyncSwitches = bookSyncSwitches
         self.onBookSync = onBookSync
+        self.onHighlights = onHighlights
         super.init()
     }
 
@@ -279,6 +285,15 @@ final class ConnectivityReceiver: NSObject, WCSessionDelegate {
         }
     }
 
+    /// Sends a book's highlights (#165) to the phone: `transferUserInfo`, queued and delivered in order even while
+    /// the phone is away. Each message carries the whole list, so the latest one alone brings the phone up to date.
+    func sendHighlights(documentHash: String, list: HighlightList) {
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated else { return }
+        session.transferUserInfo(HighlightsWire.message(documentHash: documentHash, list: list))
+    }
+
     func session(_ session: WCSession, didReceive file: WCSessionFile) {
         if let transfer = Self.dictionaryTransfer(from: file.metadata) {
             receiveDictionary(file.fileURL, id: transfer.id, sha256: transfer.sha256, size: transfer.size)
@@ -343,6 +358,8 @@ final class ConnectivityReceiver: NSObject, WCSessionDelegate {
         }
         let incomingTypography = TypographySync.decode(from: info)
         let incomingReadStatus = ReadStatusSync.decode(from: info)
+        let incomingHighlights = HighlightsWire.decode(from: info)
+        let applyHighlights = onHighlights
         // Only the settings context carries them: any other message says nothing about the links (#167).
         let isSettings = (info[Self.typeKey] as? String) == Self.settingsType
         let incomingSwitches = isSettings ? BookSyncWire.switches(from: info) : nil
@@ -358,6 +375,7 @@ final class ConnectivityReceiver: NSObject, WCSessionDelegate {
             if changed { notify() }
             if let hash = deleteHash { library.delete(documentHash: hash) }
             if let bookCover { library.setCover(bookCover.cover, documentHash: bookCover.hash) }
+            if let incomingHighlights { applyHighlights(incomingHighlights.documentHash, incomingHighlights.list) }
         }
     }
 }

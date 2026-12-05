@@ -49,6 +49,8 @@ final class PhoneConnectivity: NSObject, ObservableObject, WCSessionDelegate {
     var onWatchLibrary: ((WatchSchema.LibraryReport) -> Void)?
     /// The user deleted a book on the watch: hash and the watch app's installation id.
     var onWatchRemovedBook: ((String, String?) -> Void)?
+    /// The watch sent a book's highlights (#165): its whole list, tombstones included.
+    var onWatchHighlights: ((String, HighlightList) -> Void)?
     /// Dictionaries installed on the phone that should be on the watch: id, file, SHA-256, size.
     var dictionariesProvider: (() -> [(id: String, fileURL: URL, sha256: String, size: Int64)])?
     /// Ids of the dictionaries the watch reported (nil until it has reported).
@@ -408,8 +410,19 @@ final class PhoneConnectivity: NSObject, ObservableObject, WCSessionDelegate {
     }
 
     private func handleWatchMessage(_ info: [String: Any]) {
+        if let highlights = HighlightsWire.decode(from: info) {
+            DispatchQueue.main.async { self.onWatchHighlights?(highlights.documentHash, highlights.list) }
+            return
+        }
         guard let removed = WatchSchema.bookRemoved(from: info) else { return }
         DispatchQueue.main.async { self.onWatchRemovedBook?(removed.hash, removed.watchID) }
+    }
+
+    /// Sends a book's highlights back to the watch after a change here (a deletion): `transferUserInfo`, queued
+    /// and delivered in order; the watch merges it by timestamp (#165).
+    func sendHighlights(documentHash: String, list: HighlightList) {
+        guard let session, session.activationState == .activated else { return }
+        session.transferUserInfo(HighlightsWire.message(documentHash: documentHash, list: list))
     }
 
     func session(_ session: WCSession, didFinish userInfoTransfer: WCSessionUserInfoTransfer, error: Error?) {

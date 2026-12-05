@@ -2,7 +2,7 @@ import XCTest
 
 /// Runs Xcode's automated accessibility audit (`XCUIApplication.performAccessibilityAudit`, watchOS 10+) on
 /// every main watch screen: empty library, library with one book, reader, Reading Options, its chapter list,
-/// Settings and Typography. The app is launched with `-UITesting` / `-UITestingSeedSampleBook` (Debug builds only; see
+/// the highlight picker and the highlight list (#165), Settings and Typography. The app is launched with `-UITesting` / `-UITestingSeedSampleBook` (Debug builds only; see
 /// WatchApp/Support/UITestingSupport.swift).
 ///
 /// Consciously accepted findings are listed in `isAccepted(_:)` and in docs/ACCESSIBILITY.md
@@ -113,6 +113,57 @@ final class WatchAccessibilityAuditTests: XCTestCase {
         WatchUI.openReader(app)
         WatchUI.openReaderMenu(app)
         guard WatchUI.openChapters(app) else { return }
+        try audit(app)
+    }
+
+    // MARK: Highlights (#165)
+
+    /// The reader with a highlighted passage (`-UITestingSeedHighlights`): the tint must keep the text's contrast.
+    @MainActor
+    func testReaderWithHighlightAudit() throws {
+        let app = WatchUI.launch(seedSampleBook: true, extraArguments: WatchUI.seededHighlightArguments)
+        WatchUI.openReader(app)
+        try audit(app)
+    }
+
+    @MainActor
+    func testHighlightPickerAudit() throws {
+        let app = WatchUI.launch(seedSampleBook: true)
+        WatchUI.openReader(app)
+        WatchUI.openReaderMenu(app)
+        guard WatchUI.openHighlightPicker(app) else { return }
+        try audit(app)
+    }
+
+    /// The picker while choosing the end: the selection tinted and underlined, Save.
+    @MainActor
+    func testHighlightPickerEndAudit() throws {
+        let app = WatchUI.launch(seedSampleBook: true)
+        WatchUI.openReader(app)
+        WatchUI.openReaderMenu(app)
+        guard WatchUI.openHighlightPicker(app) else { return }
+        WatchUI.element("highlightSetStartButton", in: app).tap()
+        XCTAssertTrue(WatchUI.element("highlightSaveButton", in: app).waitForExistence(timeout: 5))
+        WatchUI.element("highlightNextWordButton", in: app).tap()
+        try audit(app)
+    }
+
+    @MainActor
+    func testHighlightsAudit() throws {
+        let app = WatchUI.launch(seedSampleBook: true, extraArguments: WatchUI.seededHighlightArguments)
+        WatchUI.openReader(app)
+        WatchUI.openReaderMenu(app)
+        guard WatchUI.openHighlights(app) else { return }
+        try audit(app)
+    }
+
+    @MainActor
+    func testHighlightsAuditAtAccessibilityXXXL() throws {
+        let app = WatchUI.launch(seedSampleBook: true,
+                                 extraArguments: WatchUI.seededHighlightArguments + WatchUI.accessibilityXXXLArguments)
+        WatchUI.openReader(app)
+        WatchUI.openReaderMenu(app)
+        guard WatchUI.openHighlights(app) else { return }
         try audit(app)
     }
 

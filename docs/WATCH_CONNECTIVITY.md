@@ -278,6 +278,28 @@ Wire format: key `readStatus`, a JSON string `{"<documentHash>": {"s": …, "t":
 - For books in Readest the iPhone also syncs the mark with the row's `reading_status` (docs/READEST_SYNC.md,
   "Reading status"). With KOReader Sync or no sync service the status stays between the two devices.
 
+## Highlights (both directions, `WCSession.transferUserInfo`, issue #165)
+
+Bookmarks stay on the watch; highlights are also shown on the iPhone (book details), so they travel over the
+queued `transferUserInfo` channel, which survives the other app not running and keeps the order of messages.
+
+- Message: `{"type": "highlights", "documentHash": "<hash>", "highlights": "<JSON string>"}` (`HighlightsWire`).
+  The JSON is the book's whole `HighlightList` (`{"version": 1, "highlights": [...]}`), **tombstones included**:
+  each highlight has `id` (UUID), `documentHash`, `start` / `end` (`BookPosition`, end exclusive),
+  `startXPointer` / `endXPointer`, `text`, `chapterTitle`, `percentage`, `createdAt`, `updatedAt` and `deleted`.
+  Entries of another book are dropped on decoding; an entry with an empty hash takes the message's.
+- Watch -> phone: after every change in the reader (saved, deleted from the list or with a VoiceOver action).
+- Phone -> watch: after a deletion in the book details (a tombstone).
+- Merge rule on both sides (`HighlightList.merge`): per `id`, the copy with the newer `updatedAt` wins; on a tie
+  a deletion wins. A deletion stamps `max(now, previous updatedAt + 1 ms)`. Resends are idempotent and an older
+  copy never brings a deleted highlight back. Decoding is lenient: an unreadable entry is skipped, unknown keys
+  are ignored, and only `id`, `start` and `end` are required.
+- The watch merges only for books it stores (a deleted book's highlights are not recreated) and tells an open
+  reader (`HighlightRelay.didMerge`). Deleting a book on either side, or *Settings › Reset* on the watch, drops its
+  highlights there; nothing else is sent.
+- Older apps ignore the message type. The Readest sync of highlights (#70) is not done yet: the positions convert
+  to EPUB CFI ranges (`HighlightCFI`) and the timestamps / tombstones are already what a sync needs.
+
 ## Per-book sync (issue #167)
 
 Which books sync with the active service (rules in docs/SYNC_CONNECTORS.md, "Which books sync").

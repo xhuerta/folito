@@ -156,6 +156,7 @@ jobs:
         testLibraryReadestLocalRowAudit
       BOOK: >-
         testLibraryWithBookAudit testBookDetailAudit testOnlineMatchSheetAudit testSettingsBookDetailsAudit
+        testBookDetailHighlightsAudit
       CATALOGS: >-
         testCatalogsListAudit testAddCatalogAudit testAddCatalogLargestTextAudit testCatalogPageAudit
         testCatalogBookAudit

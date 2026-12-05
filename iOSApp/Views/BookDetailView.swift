@@ -17,6 +17,8 @@ struct BookDetailView: View {
     var sendToWatch: (LibraryEntry) -> Void
     @EnvironmentObject private var onlineMetadata: OnlineMetadataModel
     @EnvironmentObject private var dictionaries: DictionaryManager
+    /// The passages highlighted on the watch (#165).
+    @EnvironmentObject private var highlights: HighlightsModel
     @State private var showOnlineLookup = false
     @Environment(ReadestLibraryModel.self) private var readest: ReadestLibraryModel?
     @Environment(\.dismiss) private var dismiss
@@ -74,6 +76,9 @@ struct BookDetailView: View {
                 }
                 section(Text("Collections", comment: "Book detail section: the user collections the book is in")) {
                     collections(entry)
+                }
+                section(Text("Highlights", comment: "Book detail section: the passages highlighted on the Apple Watch")) {
+                    BookHighlightsSection(documentHash: entry.documentHash, highlights: highlights)
                 }
                 section(nil) { actions(entry) }
                 // Last, below the actions: the per-book sync switch (#167), only while a sync service is set up and
