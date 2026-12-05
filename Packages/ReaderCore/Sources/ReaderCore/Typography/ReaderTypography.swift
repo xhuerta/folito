@@ -364,16 +364,24 @@ public struct ThemePalette: Equatable, Sendable {
     public var secondaryText: RGB
     /// Tint for links and controls drawn over the reader background (e.g. the sync status glyph).
     public var accent: RGB
+    /// Background of highlighted passages (#165): a subtle amber tint. The text, secondary text and accent over it
+    /// keep their contrast (`ReaderAccessibilityTests`), and it stands out from the page by at least 1.4:1.
+    public var highlight: RGB
 
     /// WCAG contrast ratio of text over background.
     public var contrastRatio: Double { RGB.contrast(text, background) }
     public var secondaryContrastRatio: Double { RGB.contrast(secondaryText, background) }
     public var accentContrastRatio: Double { RGB.contrast(accent, background) }
+    /// Body text over the highlight tint.
+    public var highlightTextContrastRatio: Double { RGB.contrast(text, highlight) }
+    /// The highlight tint against the page.
+    public var highlightPageContrastRatio: Double { RGB.contrast(highlight, background) }
 
     /// The dimmed palette used while the Always On display has reduced luminance: black background and
     /// grey text whatever the theme (a light sepia page would light up the whole screen).
     public static let alwaysOn = ThemePalette(background: .init(0, 0, 0), text: .init(hex: 0xA6A6A6),
-                                              secondaryText: .init(hex: 0x8C8C8C), accent: .init(hex: 0x6E9FCF))
+                                              secondaryText: .init(hex: 0x8C8C8C), accent: .init(hex: 0x6E9FCF),
+                                              highlight: .init(hex: 0x2E270C))
 }
 
 extension ReaderTypography.Theme {
@@ -384,16 +392,20 @@ extension ReaderTypography.Theme {
         switch self {
         case .dark:
             return ThemePalette(background: .init(0, 0, 0), text: .init(1, 1, 1),
-                                secondaryText: .init(0.85, 0.85, 0.85), accent: Self.accentOnBlack)
+                                secondaryText: .init(0.85, 0.85, 0.85), accent: Self.accentOnBlack,
+                                highlight: .init(hex: 0x3D3415))
         case .dim:
             return ThemePalette(background: .init(0, 0, 0), text: .init(hex: 0xB8B8B8),
-                                secondaryText: .init(hex: 0x9A9A9A), accent: .init(hex: 0x5A9BD8))
+                                secondaryText: .init(hex: 0x9A9A9A), accent: .init(hex: 0x5A9BD8),
+                                highlight: .init(hex: 0x332B11))
         case .sepia:
             return ThemePalette(background: .init(hex: 0xF4ECD8), text: .init(hex: 0x3B2A1A),
-                                secondaryText: .init(hex: 0x5B4636), accent: .init(hex: 0x0B4F8A))
+                                secondaryText: .init(hex: 0x5B4636), accent: .init(hex: 0x0B4F8A),
+                                highlight: .init(hex: 0xE3C76A))
         case .highContrast:
             return ThemePalette(background: .init(0, 0, 0), text: .init(1, 1, 1),
-                                secondaryText: .init(1, 1, 1), accent: .init(hex: 0x8CC8FF))
+                                secondaryText: .init(1, 1, 1), accent: .init(hex: 0x8CC8FF),
+                                highlight: .init(hex: 0x4F4319))
         }
     }
 
@@ -405,10 +417,12 @@ extension ReaderTypography.Theme {
             return ReaderTypography.Theme.highContrast.palette
         case .dim:
             return ThemePalette(background: .init(0, 0, 0), text: .init(hex: 0xE0E0E0),
-                                secondaryText: .init(hex: 0xCCCCCC), accent: .init(hex: 0x8CC8FF))
+                                secondaryText: .init(hex: 0xCCCCCC), accent: .init(hex: 0x8CC8FF),
+                                highlight: .init(hex: 0x4F4319))
         case .sepia:
             return ThemePalette(background: .init(hex: 0xF4ECD8), text: .init(hex: 0x1C1209),
-                                secondaryText: .init(hex: 0x3B2A1A), accent: .init(hex: 0x063761))
+                                secondaryText: .init(hex: 0x3B2A1A), accent: .init(hex: 0x063761),
+                                highlight: .init(hex: 0xE0C25C))
         }
     }
 

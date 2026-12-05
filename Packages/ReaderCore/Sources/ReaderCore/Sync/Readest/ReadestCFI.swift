@@ -67,7 +67,7 @@ public struct EPUBCFI: Equatable, Sendable {
     }
 
     /// Strips `[...]` assertions (honouring `^` escapes); nil when a bracket is left open.
-    private static func removingAssertions(_ s: String) -> String? {
+    static func removingAssertions(_ s: String) -> String? {
         var out = ""
         var inside = false
         var escaped = false
