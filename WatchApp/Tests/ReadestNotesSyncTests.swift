@@ -33,14 +33,14 @@ final class ReadestNotesSyncTests: XCTestCase {
         }
     }
 
-    private let hash = "5d41402abc4b2a76b9719d911017c592"
+    private let bookHash = "5d41402abc4b2a76b9719d911017c592"
 
     private func book() -> ProcessedBook {
         let text = "Alice was beginning to get very tired of sitting by her sister."
         let chapters = [Chapter(spineIndex: 2, title: "One",
                                 blocks: [Block(text: text, xpointer: "/body/DocFragment[2]/body/p", globalOffset: 0),
                                          Block(text: text, xpointer: "/body/DocFragment[2]/body/p[2]", globalOffset: text.count)])]
-        return ProcessedBook(metadata: BookMetadata(title: "Alice", authors: []), documentHash: hash,
+        return ProcessedBook(metadata: BookMetadata(title: "Alice", authors: []), documentHash: bookHash,
                              metaHash: "7d793037a0760186574b0282f2f435e7", chapters: chapters,
                              totalCharacters: text.count * 2)
     }
@@ -56,8 +56,8 @@ final class ReadestNotesSyncTests: XCTestCase {
         let defaults = UserDefaults(suiteName: "ReadestNotesSyncTests.\(UUID().uuidString)")!
         let service = NotesService()
         let sync = SyncCoordinator(defaults: defaults, connector: { service })
-        sync.applyRemote(switches: switchedOn ? nil : [hash: BookSyncSwitch(isOn: false, stamp: 1)],
-                         readestLinked: [hash], epubBooks: epub ? [hash] : [])
+        sync.applyRemote(switches: switchedOn ? nil : [bookHash: BookSyncSwitch(isOn: false, stamp: 1)],
+                         readestLinked: [bookHash], epubBooks: epub ? [bookHash] : [])
         return Rig(defaults: defaults, service: service, sync: sync, positions: PositionStore(defaults: defaults))
     }
 
@@ -68,7 +68,7 @@ final class ReadestNotesSyncTests: XCTestCase {
 
     func testOpeningABookTakesReadestHighlightsAndSendsLocalBookmarks() async throws {
         let rig = rig()
-        rig.service.notes = [ReadestNote(id: "k3x9a2b", type: "annotation", bookHash: hash,
+        rig.service.notes = [ReadestNote(id: "k3x9a2b", type: "annotation", bookHash: bookHash,
                                          xpointer0: "/body/DocFragment[2]/body/p[2]/text().6",
                                          xpointer1: "/body/DocFragment[2]/body/p[2]/text().15", text: "was begin",
                                          style: "highlight", color: "yellow", note: "",
@@ -84,12 +84,12 @@ final class ReadestNotesSyncTests: XCTestCase {
         await model.syncOnOpen()
 
         XCTAssertEqual(model.highlights.items.map(\.text), ["was begin"], "shown at once")
-        XCTAssertEqual(rig.positions.highlights.load(documentHash: hash).count, 1, "and saved")
+        XCTAssertEqual(rig.positions.highlights.load(documentHash: bookHash).count, 1, "and saved")
         XCTAssertEqual(relayed.last?.count, 1, "the iPhone gets Readest's highlight too")
         let sent = try XCTUnwrap(rig.service.pushed.last)
         XCTAssertEqual(sent.map(\.type), ["bookmark"])
         XCTAssertEqual(sent.first?.xpointer0, "/body/DocFragment[2]/body/p/text().10")
-        let ids = rig.positions.readestNoteIDs.load(documentHash: hash)
+        let ids = rig.positions.readestNoteIDs.load(documentHash: bookHash)
         XCTAssertEqual(ids.noteIDs(for: model.highlights.items[0].id), ["k3x9a2b"])
     }
 
@@ -123,8 +123,8 @@ final class ReadestNotesSyncTests: XCTestCase {
         }
         // Formats unknown (an iPhone that has not reported them): no notes either.
         let unknown = rig()
-        unknown.sync.applyRemote(switches: nil, readestLinked: [hash], epubBooks: nil)
-        XCTAssertFalse(unknown.sync.syncsAnnotations(hash))
+        unknown.sync.applyRemote(switches: nil, readestLinked: [bookHash], epubBooks: nil)
+        XCTAssertFalse(unknown.sync.syncsAnnotations(bookHash))
     }
 
     func testAFailedFetchChangesNothing() async {
