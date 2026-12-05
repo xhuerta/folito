@@ -174,7 +174,7 @@ public struct HighlightSelection: Equatable, Sendable {
     }
 
     /// Character offset (Swift `Character`s, like `BookPosition.characterOffset`) of a UTF-16 offset in `text`.
-    static func characterOffset(utf16: Int, in text: String) -> Int {
+    public static func characterOffset(utf16: Int, in text: String) -> Int {
         let clamped = min(max(utf16, 0), text.utf16.count)
         guard let index = String.Index(utf16Offset: clamped, in: text).samePosition(in: text) else {
             // Inside a character (a stale range): count the characters before it.
