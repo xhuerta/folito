@@ -24,7 +24,8 @@ import ReaderCore
 ///    context (phone) and the library context (watch); newer stamp wins per book (`ReadStatusMerge`)
 ///  - per-book sync (#167): `bookSync` (JSON string `{<documentHash>: {on, t}}`, the "Sync Progress for This
 ///    Book" switches) both ways, newer stamp wins per book (`BookSyncSwitchMerge`); `readestLinked` (array of
-///    hashes linked to a Readest row) phone -> watch only, absent = unknown (every book syncs, as before)
+///    hashes linked to a Readest row) phone -> watch only, absent = unknown (every book syncs, as before);
+///    `epubBooks` (array of hashes of EPUB/KEPUB books, #70) phone -> watch only, absent = unknown (no notes sync)
 ///  - watch -> phone: `{ type: "book_removed", documentHash, watchID }` when the user deletes a book here
 ///    (sendMessage when reachable, else transferUserInfo)
 ///  - highlights (#165), both directions: `{ type: "highlights", documentHash, highlights }` (userInfo; the book's
@@ -192,7 +193,7 @@ final class ConnectivityReceiver: NSObject, WCSessionDelegate {
     /// The per-book sync switches to report for the given books (#167).
     private let bookSyncSwitches: @MainActor (Set<String>) -> [String: BookSyncSwitch]
     /// The iPhone's switches and Readest links arrived; returns whether a switch changed here.
-    private let onBookSync: @MainActor ([String: BookSyncSwitch]?, Set<String>?) -> Bool
+    private let onBookSync: @MainActor ([String: BookSyncSwitch]?, Set<String>?, Set<String>?) -> Bool
     /// The iPhone's copy of a book's highlights arrived (#165).
     private let onHighlights: @MainActor (String, HighlightList) -> Void
 
@@ -203,7 +204,7 @@ final class ConnectivityReceiver: NSObject, WCSessionDelegate {
          onTypography: @escaping @MainActor (ReaderTypography) -> Void,
          onSettingsChanged: @escaping @MainActor () -> Void,
          bookSyncSwitches: @escaping @MainActor (Set<String>) -> [String: BookSyncSwitch] = { _ in [:] },
-         onBookSync: @escaping @MainActor ([String: BookSyncSwitch]?, Set<String>?) -> Bool = { _, _ in false },
+         onBookSync: @escaping @MainActor ([String: BookSyncSwitch]?, Set<String>?, Set<String>?) -> Bool = { _, _, _ in false },
          onHighlights: @escaping @MainActor (String, HighlightList) -> Void = { _, _ in }) {
         self.library = library
         self.dictionaries = dictionaries
@@ -364,6 +365,7 @@ final class ConnectivityReceiver: NSObject, WCSessionDelegate {
         let isSettings = (info[Self.typeKey] as? String) == Self.settingsType
         let incomingSwitches = isSettings ? BookSyncWire.switches(from: info) : nil
         let incomingLinks = isSettings ? BookSyncWire.readestLinked(from: info) : nil
+        let incomingEPUBBooks = isSettings ? BookSyncWire.epubBooks(from: info) : nil
         let applyBookSync = onBookSync
         let library = self.library
         let notify = onSettingsChanged
@@ -371,7 +373,7 @@ final class ConnectivityReceiver: NSObject, WCSessionDelegate {
         Task { @MainActor [weak self] in
             if let incomingTypography { applyTypography(incomingTypography) }
             if let incomingReadStatus, library.applyRemoteReadStatus(incomingReadStatus) { self?.publishLibrary() }
-            if isSettings, applyBookSync(incomingSwitches, incomingLinks) { self?.publishLibrary() }
+            if isSettings, applyBookSync(incomingSwitches, incomingLinks, incomingEPUBBooks) { self?.publishLibrary() }
             if changed { notify() }
             if let hash = deleteHash { library.delete(documentHash: hash) }
             if let bookCover { library.setCover(bookCover.cover, documentHash: bookCover.hash) }

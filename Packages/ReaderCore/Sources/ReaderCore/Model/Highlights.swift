@@ -63,6 +63,37 @@ public struct HighlightRange: Equatable, Sendable {
         return HighlightRange(a, b)
     }
 
+    /// The span cut at spine item (EPUB file) boundaries: one range per spine item it covers, in book order, each
+    /// with at least one character. A Readest note (and an EPUB CFI range) cannot leave its spine item, so a
+    /// highlight that runs into the next chapter's file becomes one note per file (#70). Empty when an end is not
+    /// in the book.
+    public func splitBySpineItem(in book: ProcessedBook) -> [HighlightRange] {
+        guard let range = clamped(in: book), !range.isEmpty else { return [] }
+        // Runs of consecutive chapters in the same spine item.
+        var groups: [ClosedRange<Int>] = []
+        for ci in range.start.chapterIndex...range.end.chapterIndex {
+            if let last = groups.last, book.chapters[last.upperBound].spineIndex == book.chapters[ci].spineIndex {
+                groups[groups.count - 1] = last.lowerBound...ci
+            } else {
+                groups.append(ci...ci)
+            }
+        }
+        var pieces: [HighlightRange] = []
+        for group in groups {
+            let withBlocks = group.filter { !book.chapters[$0].blocks.isEmpty }
+            guard let first = withBlocks.first, let last = withBlocks.last else { continue }
+            let lower = group.contains(range.start.chapterIndex) ? range.start
+                : BookPosition(chapterIndex: first, blockIndex: 0)
+            let lastBlocks = book.chapters[last].blocks
+            let upper = group.contains(range.end.chapterIndex) ? range.end
+                : BookPosition(chapterIndex: last, blockIndex: lastBlocks.count - 1,
+                               characterOffset: lastBlocks[lastBlocks.count - 1].text.count)
+            let piece = HighlightRange(lower, upper)
+            if !piece.isEmpty, !Highlight.text(of: piece, in: book).isEmpty { pieces.append(piece) }
+        }
+        return pieces
+    }
+
     static func clamp(_ position: BookPosition, in book: ProcessedBook) -> BookPosition? {
         guard book.chapters.indices.contains(position.chapterIndex) else { return nil }
         let blocks = book.chapters[position.chapterIndex].blocks
@@ -331,6 +362,14 @@ public struct HighlightList: Codable, Sendable, Equatable {
         }
         if changed { all = byID.values.sorted(by: Self.newestFirst) }
         return changed
+    }
+
+    /// Puts `highlight` in place of the entry with its id (or adds it), whatever its passage. Used by the Readest
+    /// merge, which decides itself which copy wins.
+    public mutating func replace(_ highlight: Highlight) {
+        all.removeAll { $0.id == highlight.id }
+        all.append(highlight)
+        all.sort(by: Self.newestFirst)
     }
 
     /// Whether `a` replaces `b` (same id) in a merge.

@@ -91,6 +91,7 @@
   "privacy.readest_1": "Readestアカウントを識別するセッショントークン（Apple Watchが約1時間ごとに更新）；",
   "privacy.readest_2": "本の2つの識別子：EPUBファイルの内容から計算したハッシュと、本のタイトル・著者・識別子のハッシュ（ファイルそのもの、読める形のタイトルや本文は送信しません）；",
   "privacy.readest_3": "その本での読書位置（位置の参照、段落番号と段落数）と、その位置に到達した日時。",
+  "privacy.readest_4": "EPUB と KEPUB の本では、その本のブックマークとハイライト：それぞれの場所（位置の参照）、ハイライトした文章またはブックマーク位置の最初の数語、作成または削除した日時。Readest アプリで作成したブックマークとハイライトは Apple Watch に読み込まれます。「この本の進捗を同期」をオフにすると、それらはお使いのデバイスにだけ保存されます。",
   "privacy.readest_outro": "KOReader Sync サーバとは異なり、Readestには各位置に到達した日時が送信されます。Readestのサービスはこれを使って最新の位置を保持します。デバイスの識別子はReadestに送信されません。Readestは読書位置をあなたのReadestアカウントに保存し、ReadestアプリとKOReader用Readestプラグインがそれを読み取ります。Readestの<a href=\"https://readest.com/privacy-policy\">プライバシーポリシー</a>と利用規約が適用され、そこに保存されたデータはReadestで管理されます（アプリから削除することはできません）。<em>Settings › Progress Sync</em>の<em>Sign Out</em>で、iPhoneとApple Watchからセッションが削除され、Readestにセッションの終了を求めます。Readestを選ばない場合、Readestには何も送信されません。",
   "privacy.dict_title": "単語の検索",
   "privacy.dict_text": "単語を調べても、どこにも何も送信されません。辞書は Apple Watch 上にあります。<em>設定 › 辞書</em>で<em>ダウンロード</em>または<em>アップデート</em>をタップしたときだけ、iPhone が HTTPS で <strong>www.reader-dict.com</strong>（Wiktionary から辞書ファイルを作成している reader.dict）から辞書ファイルをダウンロードします。リクエストに含まれるのは、選んだ言語がわかるファイルのアドレスと、アプリ名を示す User-Agent だけです。サイトには IP アドレスが見え、サイト自身のポリシーに従って扱われます。この画面を開いている間、アプリはインストール済みの辞書が更新されたかどうかもサイトに問い合わせます（同じ情報のみで、ファイルは転送されません）。その後 iPhone がファイルを変換し、Apple Watch との接続を通じて送ります。単語、本のタイトル、本文、読書位置が送信されることはありません。",

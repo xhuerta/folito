@@ -59,6 +59,7 @@ accounts). The iPhone signs in once; the watch then syncs and refreshes the sess
 | same | Book identifiers | yes, `bookHash` (KOReader partial MD5 of the file) and `metaHash` (MD5 of title, authors and identifier) | Hashes; title, author and the file are not sent. Note that a metadata hash of a well-known book could be matched by someone who hashes the same metadata. |
 | same | Reading position | yes, `xpointer` (paragraph XPointer), `progress` (`[paragraph number, paragraph count]`) and `updatedAt` (time the position was reached) | Per book. |
 | same | Device name / ID | no | |
+| Readest, `GET` / `POST https://web.readest.com/api/sync` (`notes`, watch) | Bookmarks and highlights of EPUB and KEPUB books (#70): `id`, `type`, `bookHash`, `metaHash`, `xpointer0`/`xpointer1` (positions), `text` (the highlighted passage, or the first words at a bookmark), `style`/`color` (fixed), `note` (empty), `createdAt`, `updatedAt`, `deletedAt` | yes, while Readest is the sync service and the book syncs; when the book is opened and, after a change, when it is closed | The passage text a user highlighted reaches Readest. Notes made in Readest (with their text, color and the user's note) are read back to the watch; only the position and passage are kept there. |
 | Readest, `https://web.readest.com/api/sync?type=books` (iPhone Library) | Access token of the iPhone's own library session | yes | Reads the account's book list (titles, authors, hashes, upload state). |
 | Readest, `https://web.readest.com/api/storage/download`, `list`, `stats` (iPhone) | File keys (`{user id}/Readest/Books/{book hash}/…`) | yes | Download of a cover or EPUB only when shown / tapped; storage usage in Settings. |
 | Readest's storage (presigned URLs returned by the API) | The EPUB file | **only on explicit user action**: *Upload to Readest*, or the opt-in *Upload Imported Books Automatically* (off by default) | The original file as imported, and its cover as `cover.png` (taken from that file). Plus, in `POST /api/sync`, that book's row: `hash`, `metaHash`, `format`, `title`, `author`, `uploadedAt`. |
@@ -66,9 +67,10 @@ accounts). The iPhone signs in once; the watch then syncs and refreshes the sess
 | Readest, `POST /api/sync` (`books` row, iPhone) | The book's row as Readest returned it, with `readingStatus` and `readingStatusUpdatedAt` changed | when the user marks a book in Readest as finished or unread (on the iPhone, or accepted on the watch and relayed by the iPhone), after reading that book's current row (`GET /api/sync?type=books&book=<hash>`); nothing is sent when Readest already has a newer or the same status | The read status the user chose and when; nothing that was not already in the row. |
 
 Endpoints: `POST /auth/v1/token` (password and refresh grants), `POST /auth/v1/logout?scope=local` (sign out,
-best effort), `GET /api/sync?type=configs&book=…&meta_hash=…`, `POST /api/sync` (configs; from the iPhone
-Library also `books` rows), `GET /api/sync?type=books`, `/api/storage/upload|download|list|delete|stats`
-(iPhone only). No notes or statistics are sent. Recipient: Readest (the user's own account, governed by
+best effort), `GET /api/sync?type=configs&book=…&meta_hash=…`, `GET /api/sync?type=notes&book=…&meta_hash=…`
+(watch), `POST /api/sync` (configs and notes from the watch; from the iPhone Library also `books` rows),
+`GET /api/sync?type=books`, `/api/storage/upload|download|list|delete|stats` (iPhone only). No reading statistics
+are sent. Recipient: Readest (the user's own account, governed by
 Readest's privacy policy). The developer is not a party and receives nothing. At sign-in the iPhone signs in
 twice: one session goes to the watch for sync, the other stays in the iPhone Keychain for the Library (see
 `docs/READEST_SYNC.md`, "The iPhone's own session"). Signing out on the iPhone removes both sessions from both

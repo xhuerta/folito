@@ -128,7 +128,7 @@ final class AppEnvironment: ObservableObject {
                                             onTypography: { typography.applyRemote($0) },
                                             onSettingsChanged: { sync.configurationChanged() },
                                             bookSyncSwitches: { sync.switches(for: $0) },
-                                            onBookSync: { sync.applyRemote(switches: $0, readestLinked: $1) },
+                                            onBookSync: { sync.applyRemote(switches: $0, readestLinked: $1, epubBooks: $2) },
                                             onHighlights: { hash, list in
                                                 // Only for books stored here (a deleted book's highlights stay deleted).
                                                 guard library.entries.contains(where: { $0.documentHash == hash }) else { return }

@@ -53,8 +53,18 @@ public enum ReadestProgressMapper {
     }
 }
 
+/// A connector that also syncs a book's bookmarks and highlights (`SyncCapabilities.annotations`), as Readest
+/// notes (#70). Only books whose XPointers are KOReader's (EPUB, KEPUB) may use it.
+public protocol AnnotationSyncing: Sendable {
+    /// Every note of the book, tombstones included.
+    func fetchNotes(for book: BookIdentity) async throws -> [ReadestNote]
+    /// Sends notes; returns the server's authoritative rows.
+    @discardableResult
+    func pushNotes(_ notes: [ReadestNote]) async throws -> [ReadestNote]
+}
+
 /// Readest Cloud behind `SyncConnector`.
-public struct ReadestConnector: SyncConnector {
+public struct ReadestConnector: SyncConnector, AnnotationSyncing {
     public var descriptor: SyncConnectorDescriptor { ReadestConnectorFactory.descriptorValue }
     let auth: ReadestAuth
     let client: ReadestSyncClient
@@ -81,6 +91,15 @@ public struct ReadestConnector: SyncConnector {
     public func pushProgress(_ position: ReadingPosition, for book: BookIdentity) async throws {
         try await client.pushConfig(ReadestProgressMapper.config(for: position, book: book, now: clock.now()))
     }
+
+    public func fetchNotes(for book: BookIdentity) async throws -> [ReadestNote] {
+        try await client.fetchNotes(bookHash: book.partialMD5, metaHash: book.metaHash)
+    }
+
+    @discardableResult
+    public func pushNotes(_ notes: [ReadestNote]) async throws -> [ReadestNote] {
+        try await client.pushNotes(notes)
+    }
 }
 
 public struct ReadestConnectorFactory: SyncConnectorFactory {
@@ -99,7 +118,7 @@ public struct ReadestConnectorFactory: SyncConnectorFactory {
         id: id,
         displayName: "Readest",
         summary: "Readest Cloud, the sync service of the Readest apps and the Readest plugin for KOReader.",
-        capabilities: .progress,
+        capabilities: [.progress, .annotations],
         authKind: .emailPassword,
         credentialFields: [
             CredentialField(key: Key.email, kind: .email, label: "Email"),

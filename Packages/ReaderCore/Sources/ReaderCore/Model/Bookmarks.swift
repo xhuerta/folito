@@ -1,10 +1,12 @@
 import Foundation
 
-/// A place the reader marked in a book (#65). Kept per book on the watch (`BookmarkStore`); not synced.
+/// A place the reader marked in a book (#65). Kept per book on the watch (`BookmarkStore`) and synced with Readest
+/// as `bookmark` notes (#70, `ReadestNotesSync`).
 ///
 /// The bookmark keeps both the `BookPosition` it was made at and the XPointer of that position: a book the
 /// iPhone sends again (same document hash) may be processed into different blocks, and the XPointer still
 /// finds the marked text there (`resolvedPosition(in:)`). The percentage is the last fallback.
+/// `updatedAt` and the `isDeleted` tombstone let two copies be merged by timestamp, like a `Highlight`.
 public struct Bookmark: Codable, Sendable, Equatable, Identifiable {
     public var id: UUID
     public var position: BookPosition
@@ -17,9 +19,14 @@ public struct Bookmark: Codable, Sendable, Equatable, Identifiable {
     /// The first words at `position`, shown in the bookmark list.
     public var snippet: String
     public var createdAt: Date
+    /// Last change (made, or deleted). The newer copy wins a merge with Readest.
+    public var updatedAt: Date
+    /// Deleted: kept as a tombstone so the deletion reaches Readest.
+    public var isDeleted: Bool
 
     public init(id: UUID = UUID(), position: BookPosition, xpointer: String? = nil, percentage: Double,
-                chapterTitle: String?, snippet: String, createdAt: Date) {
+                chapterTitle: String?, snippet: String, createdAt: Date, updatedAt: Date? = nil,
+                isDeleted: Bool = false) {
         self.id = id
         self.position = position
         self.xpointer = xpointer
@@ -27,20 +34,41 @@ public struct Bookmark: Codable, Sendable, Equatable, Identifiable {
         self.chapterTitle = Self.cleanTitle(chapterTitle)
         self.snippet = snippet
         self.createdAt = createdAt
+        self.updatedAt = max(updatedAt ?? createdAt, createdAt)
+        self.isDeleted = isDeleted
     }
 
-    enum CodingKeys: String, CodingKey { case id, position, xpointer, percentage, chapterTitle, snippet, createdAt }
+    enum CodingKeys: String, CodingKey {
+        case id, position, xpointer, percentage, chapterTitle, snippet, createdAt, updatedAt, deleted
+    }
 
     /// Lenient: only the id and the position are required, so a later version can add or drop other fields.
+    /// Bookmarks saved before they synced have no `updatedAt` (it is their `createdAt`) and are not deleted.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        id = try c.decode(UUID.self, forKey: .id)
-        position = try c.decode(BookPosition.self, forKey: .position)
-        xpointer = try c.decodeIfPresent(String.self, forKey: .xpointer)
-        percentage = Self.clampedFraction(try c.decodeIfPresent(Double.self, forKey: .percentage) ?? 0)
-        chapterTitle = Self.cleanTitle(try c.decodeIfPresent(String.self, forKey: .chapterTitle))
-        snippet = try c.decodeIfPresent(String.self, forKey: .snippet) ?? ""
-        createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date(timeIntervalSinceReferenceDate: 0)
+        let createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date(timeIntervalSinceReferenceDate: 0)
+        self.init(id: try c.decode(UUID.self, forKey: .id),
+                  position: try c.decode(BookPosition.self, forKey: .position),
+                  xpointer: try c.decodeIfPresent(String.self, forKey: .xpointer),
+                  percentage: try c.decodeIfPresent(Double.self, forKey: .percentage) ?? 0,
+                  chapterTitle: try c.decodeIfPresent(String.self, forKey: .chapterTitle),
+                  snippet: try c.decodeIfPresent(String.self, forKey: .snippet) ?? "",
+                  createdAt: createdAt,
+                  updatedAt: try c.decodeIfPresent(Date.self, forKey: .updatedAt),
+                  isDeleted: try c.decodeIfPresent(Bool.self, forKey: .deleted) ?? false)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(position, forKey: .position)
+        try c.encodeIfPresent(xpointer, forKey: .xpointer)
+        try c.encode(percentage, forKey: .percentage)
+        try c.encodeIfPresent(chapterTitle, forKey: .chapterTitle)
+        try c.encode(snippet, forKey: .snippet)
+        try c.encode(createdAt, forKey: .createdAt)
+        try c.encode(updatedAt, forKey: .updatedAt)
+        if isDeleted { try c.encode(true, forKey: .deleted) }
     }
 
     /// A bookmark at `position` in `book`: its XPointer, percentage and snippet come from the book. Nil when
@@ -134,25 +162,33 @@ public struct Bookmark: Codable, Sendable, Equatable, Identifiable {
     }
 }
 
-/// The bookmarks of one book, newest first, at most one per position.
+/// The bookmarks of one book: the visible ones newest first, at most one per position (`items`), and the deleted
+/// ones kept as tombstones (`all`), one entry per id.
 public struct BookmarkList: Codable, Sendable, Equatable {
     public static let formatVersion = 1
 
-    public private(set) var items: [Bookmark]
+    /// Every entry, tombstones included, newest first.
+    public private(set) var all: [Bookmark]
 
-    public init(_ items: [Bookmark] = []) {
-        var seenIDs = Set<UUID>()
+    public init(_ bookmarks: [Bookmark] = []) {
+        var byID: [UUID: Bookmark] = [:]
+        for b in bookmarks {
+            if let kept = byID[b.id], !Self.wins(b, over: kept) { continue }
+            byID[b.id] = b
+        }
+        // One visible bookmark per position: the newest.
         var kept: [Bookmark] = []
-        for b in items.sorted(by: Self.newestFirst)
-        where !seenIDs.contains(b.id) && !kept.contains(where: { $0.position == b.position }) {
-            seenIDs.insert(b.id)
+        for b in byID.values.sorted(by: Self.newestFirst)
+        where b.isDeleted || !kept.contains(where: { !$0.isDeleted && $0.position == b.position }) {
             kept.append(b)
         }
-        self.items = kept
+        all = kept
     }
 
-    public var isEmpty: Bool { items.isEmpty }
-    public var count: Int { items.count }
+    /// The bookmarks that are not deleted, newest first.
+    public var items: [Bookmark] { all.filter { !$0.isDeleted } }
+    public var isEmpty: Bool { !all.contains { !$0.isDeleted } }
+    public var count: Int { all.reduce(0) { $0 + ($1.isDeleted ? 0 : 1) } }
 
     /// What `add` did.
     public enum AddResult: Equatable, Sendable {
@@ -161,35 +197,56 @@ public struct BookmarkList: Codable, Sendable, Equatable {
         case duplicate(Bookmark)
     }
 
-    /// The bookmark at exactly `position`, if any.
+    /// The visible bookmark at exactly `position`, if any.
     public func bookmark(at position: BookPosition) -> Bookmark? {
         items.first { $0.position == position }
     }
 
+    /// The bookmark with `id`, tombstone or not.
+    public func bookmark(id: UUID) -> Bookmark? { all.first { $0.id == id } }
+
     public func contains(_ position: BookPosition) -> Bool { bookmark(at: position) != nil }
 
-    /// Adds `bookmark` unless one at the same position exists.
+    /// Adds `bookmark` unless a visible one at the same position exists.
     @discardableResult
     public mutating func add(_ bookmark: Bookmark) -> AddResult {
         if let existing = self.bookmark(at: bookmark.position) { return .duplicate(existing) }
-        items.removeAll { $0.id == bookmark.id }
-        items.append(bookmark)
-        items.sort(by: Self.newestFirst)
+        all.removeAll { $0.id == bookmark.id }
+        all.append(bookmark)
+        all.sort(by: Self.newestFirst)
         return .added(bookmark)
     }
 
-    /// Removes the bookmark with `id`; false when there is none.
+    /// Deletes the bookmark with `id` (it stays as a tombstone stamped `date`); false when there is no visible one.
     @discardableResult
-    public mutating func remove(id: UUID) -> Bool {
-        let before = items.count
-        items.removeAll { $0.id == id }
-        return items.count != before
+    public mutating func remove(id: UUID, at date: Date = Date()) -> Bool {
+        guard let i = all.firstIndex(where: { $0.id == id && !$0.isDeleted }) else { return false }
+        all[i].isDeleted = true
+        // Strictly newer than the copy Readest has, even with a clock a little behind.
+        all[i].updatedAt = max(date, all[i].updatedAt.addingTimeInterval(0.001))
+        return true
     }
 
-    /// Removes the bookmarks at `offsets` of `items` (a list's swipe to delete).
-    public mutating func remove(atOffsets offsets: IndexSet) {
-        let ids = Set(offsets.filter { items.indices.contains($0) }.map { items[$0].id })
-        items.removeAll { ids.contains($0.id) }
+    /// Deletes the bookmarks at `offsets` of `items` (a list's swipe to delete); other offsets are ignored.
+    public mutating func remove(atOffsets offsets: IndexSet, at date: Date = Date()) {
+        let visible = items
+        for id in offsets.filter({ visible.indices.contains($0) }).map({ visible[$0].id }) {
+            remove(id: id, at: date)
+        }
+    }
+
+    /// Puts `bookmark` in place of the entry with its id (or adds it), whatever its position; a visible bookmark
+    /// at the same position under another id is dropped (the newer one stays). Used by the Readest merge.
+    public mutating func replace(_ bookmark: Bookmark) {
+        all.removeAll { $0.id == bookmark.id }
+        all.append(bookmark)
+        self = BookmarkList(all)
+    }
+
+    /// Whether `a` replaces `b` (same id) in a merge: the newer `updatedAt`; on a tie a deletion.
+    static func wins(_ a: Bookmark, over b: Bookmark) -> Bool {
+        if a.updatedAt != b.updatedAt { return a.updatedAt > b.updatedAt }
+        return a.isDeleted && !b.isDeleted
     }
 
     /// Newest first; equal dates (same clock tick) further into the book first, then by id, so the order is stable.
@@ -218,7 +275,7 @@ public struct BookmarkList: Codable, Sendable, Equatable {
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(Self.formatVersion, forKey: .version)
-        try c.encode(items, forKey: .bookmarks)
+        try c.encode(all, forKey: .bookmarks)
     }
 }
 
@@ -241,10 +298,10 @@ public final class BookmarkStore: @unchecked Sendable {
         all()[documentHash] ?? BookmarkList()
     }
 
-    /// Saves `list` for the book; an empty list removes the book's entry.
+    /// Saves `list` for the book; a list without any entry (not even a tombstone) removes the book's entry.
     public func save(_ list: BookmarkList, documentHash: String) {
         var map = all()
-        map[documentHash] = list.isEmpty ? nil : list
+        map[documentHash] = list.all.isEmpty ? nil : list
         write(map)
     }
 
@@ -256,11 +313,11 @@ public final class BookmarkStore: @unchecked Sendable {
         return result
     }
 
-    /// Removes one bookmark and returns the book's remaining list.
+    /// Deletes one bookmark (a tombstone) and returns the book's list.
     @discardableResult
-    public func remove(id: UUID, documentHash: String) -> BookmarkList {
+    public func remove(id: UUID, documentHash: String, at date: Date = Date()) -> BookmarkList {
         var list = load(documentHash: documentHash)
-        if list.remove(id: id) { save(list, documentHash: documentHash) }
+        if list.remove(id: id, at: date) { save(list, documentHash: documentHash) }
         return list
     }
 

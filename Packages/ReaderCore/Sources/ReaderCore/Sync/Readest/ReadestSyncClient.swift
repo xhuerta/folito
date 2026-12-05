@@ -59,7 +59,7 @@ public struct ReadestBookConfig: Sendable, Equatable {
     }
 }
 
-/// `/api/sync` client for reading positions (`readest-sync-api.json`: `pullChanges` / `pushChanges`).
+/// `/api/sync` client for reading positions and notes (`readest-sync-api.json`: `pullChanges` / `pushChanges`).
 /// Requests carry `Authorization: Bearer <Supabase access token>`; a 401, or a 403 whose body is
 /// `{"error":"Not authenticated"}`, refreshes the token once and retries (koplugin behaviour).
 public struct ReadestSyncClient: Sendable {
@@ -103,6 +103,37 @@ public struct ReadestSyncClient: Sendable {
         if let m = c.metaHash { cfg["metaHash"] = m }
         if let p = c.progress { cfg["progress"] = p }
         return ["books": [Any](), "notes": [Any](), "configs": [cfg]]
+    }
+
+    /// Every note (bookmarks and highlights, tombstones included) of the book: same `book_hash` OR same
+    /// `meta_hash`, like `fetchConfigs`. `GET /api/sync?since=0&type=notes&book=…&meta_hash=…`, as the KOReader
+    /// plugin's full pull (`readest_syncannotations.lua`, `pullChanges` with `type = "notes"`). The server answers
+    /// one row per note id, the one changed last (`dedupeLatest`).
+    public func fetchNotes(bookHash: String, metaHash: String?) async throws -> [ReadestNote] {
+        var q = ["since": "0", "type": "notes", "book": bookHash]
+        if let metaHash, !metaHash.isEmpty { q["meta_hash"] = metaHash }
+        let data = try await send(method: "GET", query: q, body: nil)
+        guard let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
+            throw ReadestError.invalidResponse
+        }
+        return ((obj["notes"] as? [[String: Any]]) ?? []).compactMap(ReadestNote.parse)
+    }
+
+    /// `POST /api/sync` with notes, the way the KOReader plugin pushes them. Per `(book_hash, id)` the server
+    /// inserts a new note (stamping `updated_at` with its own clock) or updates one only when the push is newer
+    /// (`deletedAt` or `updatedAt` strictly later); it answers with the authoritative rows, which are returned.
+    /// The ids must be distinct: a duplicate makes the server reject the whole batch.
+    @discardableResult
+    public func pushNotes(_ notes: [ReadestNote]) async throws -> [ReadestNote] {
+        guard !notes.isEmpty else { return [] }
+        let body = try JSONSerialization.data(withJSONObject: Self.pushBody(notes), options: [.sortedKeys])
+        let data = try await send(method: "POST", query: [:], body: body)
+        let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        return ((obj?["notes"] as? [[String: Any]]) ?? []).compactMap(ReadestNote.parse)
+    }
+
+    static func pushBody(_ notes: [ReadestNote]) -> [String: Any] {
+        ["books": [Any](), "notes": notes.map { $0.pushBody() }, "configs": [Any]()]
     }
 
     /// Cheap authenticated read used to verify a session (no rows: `since` is now).

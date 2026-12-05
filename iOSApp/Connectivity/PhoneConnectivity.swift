@@ -41,6 +41,9 @@ final class PhoneConnectivity: NSObject, ObservableObject, WCSessionDelegate {
     /// Books linked to a Readest row, or nil while unknown (Readest not active, library not loaded). Read on the
     /// main queue.
     var readestLinkedProvider: (() -> Set<String>?)?
+    /// Books imported from EPUB or KEPUB, whose bookmarks and highlights may sync with Readest (#70). Read on the
+    /// main queue.
+    var epubBooksProvider: (() -> Set<String>)?
     /// The watch published its per-book sync switches (merged by the owner, newer ones win).
     var onWatchBookSync: (([String: BookSyncSwitch]) -> Void)?
     /// Books not yet confirmed on the watch, with their payload files. Read on the main queue.
@@ -210,7 +213,8 @@ final class PhoneConnectivity: NSObject, ObservableObject, WCSessionDelegate {
         let context = WatchSchema.settingsContext(clearedStamp: cleared, typography: typography,
                                                   readStatus: readStatusProvider?() ?? [:],
                                                   bookSync: bookSyncProvider?() ?? [:],
-                                                  readestLinked: readestLinkedProvider?() ?? nil)
+                                                  readestLinked: readestLinkedProvider?() ?? nil,
+                                                  epubBooks: epubBooksProvider?())
         do { try session.updateApplicationContext(context) }
         catch { lastError = "Could not send settings: \(error.localizedDescription)" } // i18n-ignore
         sendCredentials(settings)

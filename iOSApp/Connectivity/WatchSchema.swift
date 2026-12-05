@@ -167,10 +167,13 @@ enum WatchSchema {
     /// `bookSync`: the per-book "Sync Progress for This Book" switches (#167, last writer wins per book);
     /// `readestLinked`: the books linked to a Readest row, nil (key omitted) while the iPhone does not know them,
     /// which older watch apps and the watch read as "every book syncs".
+    /// `epubBooks`: the books imported from EPUB or KEPUB (#70, `epubBooks(in:)`), the only ones whose bookmarks and
+    /// highlights sync with Readest; nil (key omitted) leaves the watch syncing none.
     static func settingsContext(clearedStamp: Int? = nil, typography: ReaderTypography?,
                                 readStatus: [String: ReadStatusMark] = [:],
                                 bookSync: [String: BookSyncSwitch] = [:],
-                                readestLinked: Set<String>? = nil) -> [String: Any] {
+                                readestLinked: Set<String>? = nil,
+                                epubBooks: Set<String>? = nil) -> [String: Any] {
         var info: [String: Any] = [Key.type: MessageType.settings, Key.settingsVersion: SyncSettingsWire.version]
         if let clearedStamp, clearedStamp > 0 { info = clearedInfo(stamp: clearedStamp) }
         if let typography, typography.stamp > 0 {
@@ -179,7 +182,14 @@ enum WatchSchema {
         info.merge(ReadStatusSync.context(for: readStatus)) { _, new in new }
         info.merge(BookSyncWire.context(switches: bookSync)) { _, new in new }
         info.merge(BookSyncWire.context(readestLinked: readestLinked)) { _, new in new }
+        info.merge(BookSyncWire.context(epubBooks: epubBooks)) { _, new in new }
         return info
+    }
+
+    /// The library's books imported from EPUB or KEPUB (books imported before formats were recorded are EPUB):
+    /// their XPointers are KOReader's, so their bookmarks and highlights can go to Readest as notes (#70).
+    static func epubBooks(in entries: [LibraryEntry]) -> Set<String> {
+        Set(entries.filter { $0.bookFormat == .epub || $0.bookFormat == .kepub }.map(\.documentHash))
     }
 
     /// The per-book sync switches the watch reports in its `library` context (nil for any other message, or when

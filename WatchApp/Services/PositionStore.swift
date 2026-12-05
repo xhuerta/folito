@@ -22,6 +22,8 @@ final class PositionStore: @unchecked Sendable {
     var bookmarks: BookmarkStore { BookmarkStore(defaults: defaults) }
     /// The reader's highlights per book (#165), kept next to the positions and removed with them.
     var highlights: HighlightStore { HighlightStore(defaults: defaults) }
+    /// The Readest note ids of bookmarks and highlights made elsewhere (#70), removed with the book.
+    var readestNoteIDs: ReadestNoteIDStore { ReadestNoteIDStore(defaults: defaults) }
 
     func load(_ documentHash: String) -> StoredPosition? {
         guard let data = defaults.data(forKey: Self.prefix + documentHash) else { return nil }
@@ -38,6 +40,7 @@ final class PositionStore: @unchecked Sendable {
         readingTimes.remove(documentHash: documentHash)
         bookmarks.remove(documentHash: documentHash)
         highlights.remove(documentHash: documentHash)
+        readestNoteIDs.remove(documentHash: documentHash)
     }
 
     func removeAll() {
@@ -48,5 +51,6 @@ final class PositionStore: @unchecked Sendable {
         readingSpeed.reset()
         bookmarks.removeAll()
         highlights.removeAll()
+        readestNoteIDs.removeAll()
     }
 }

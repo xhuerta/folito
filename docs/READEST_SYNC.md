@@ -99,7 +99,8 @@ older.
 
 Other change types exist on the same endpoint (`books`, `notes` = highlights/bookmarks, `statBooks`,
 `statPages` = reading statistics, plus `/storage/*` for files). Progress sync uses only `configs`; the iPhone
-Library also uses `books` and `/storage/*` (next section).
+Library also uses `books` and `/storage/*` (next section); the watch syncs bookmarks and highlights with `notes`
+(section "Notes").
 
 ### Rate limits
 
@@ -290,6 +291,62 @@ The Terms of Service and Privacy Policy (re-read 2026-11-04) have no clause agai
 the storage API with the user's own account; uploads count against the user's own quota, and the koplugin and
 Calibre plugin use exactly these endpoints. No blocker.
 
+## Notes: bookmarks and highlights (issue #70)
+
+Research date: 2026-12-05, against readest/readest `main` at `98fc86c`. Paths relative to that repository.
+
+| What | File |
+|---|---|
+| `BookNote` (push shape: camelCase, epoch ms) | `apps/readest-app/src/types/book.ts` (`BookNote`, `BookNoteType`, `HighlightStyle`, `HighlightColor`) |
+| `book_notes` row (pull shape: snake_case, ISO dates) | `apps/readest-app/src/types/records.ts` (`DBBookNote`) |
+| Conversion | `apps/readest-app/src/utils/transform.ts` (`transformBookNoteToDB`, `transformBookNoteFromDB`) |
+| Pull / push and merge | `apps/readest-app/src/pages/api/sync.ts` (`GET`: `queryTables('book_notes', ['id'])`, `dedupeLatest`; `POST`: `upsertRecords('book_notes', ['book_hash', 'id'], …)`, `outranksCopy`, `keepOmittedNoteColumns`) |
+| How the Readest apps handle notes without a CFI | `apps/readest-app/src/app/reader/hooks/useNotesSync.ts` (`convertXPointersOnPull`) |
+| A client that syncs notes with XPointers only | `apps/readest.koplugin/readest_syncannotations.lua` (`buildNoteDescriptor`, `push`, `pull`, `recordDeletion`) |
+
+Fields Folito uses: `id`, `type` (`bookmark`, `annotation`; `excerpt`, `notebook` and `ink` are ignored),
+`bookHash`/`book_hash`, `metaHash`/`meta_hash`, `cfi`, `xpointer0`, `xpointer1`, `page`, `text`, `style`, `color`,
+`note`, `createdAt`/`created_at`, `updatedAt`/`updated_at`, `deletedAt`/`deleted_at`.
+
+- **Pull**: `GET /sync?since=0&type=notes&book=<book_hash>&meta_hash=<meta_hash>`, the koplugin's full pull. The
+  answer holds every note of the book (either hash), tombstones included, one row per `id` (the one changed last).
+- **Push**: `POST /sync {"books": [], "notes": [...], "configs": []}`, notes as the koplugin sends them (camelCase,
+  epoch ms, `deletedAt` null for a live note). Per `(book_hash, id)`: a new note is inserted with `updated_at` =
+  server time; an existing one is updated only when the push is newer (`deletedAt` or `updatedAt` strictly later).
+  Ids must be distinct within a push (a duplicate rejects the batch).
+- **When**: on the watch, when an EPUB or KEPUB book is opened (after the progress check) and when it is closed if
+  a bookmark or highlight changed meanwhile (also a deletion made on the iPhone). No queue: each run compares the
+  whole state, so a failed run is simply repeated next time. Quiet: failures do not change the reader's sync glyph.
+- **Which books**: the same as progress (Readest active, book in the Readest library, "Sync Progress for This
+  Book" on) and only EPUB/KEPUB books, which the iPhone lists in its settings context (`epubBooks`). TXT, FB2,
+  HTML, MOBI, AZW and AZW3 books have no KOReader XPointers: they sync their position by percentage and no notes.
+  KOReader Sync has no notes at all.
+- **Ids**: Folito's own notes are `folito-<uuid>` (a highlight split at spine items: `folito-<uuid>`,
+  `folito-<uuid>-1`, …), so their Folito id is always read back from the note. A note made in Readest or KOReader
+  keeps its id; the watch gives it a UUID derived from it (md5, so the same on every sync) and remembers the pair
+  per book (`ReadestNoteIDStore`, `readest.noteIDs`, removed with the book). A Readest note on exactly the passage
+  (or position) of an existing Folito item is paired with it instead of duplicating it.
+- **Merge** (`ReadestNotesSync.reconcile`): per Folito id, the newer side wins in whole milliseconds; a note's
+  change is the later of `updated_at` and `deleted_at`; on a tie a deletion wins (the server's own rule). Readest
+  wins: the watch takes the deletion, or the note's passage. Folito wins: its state is pushed; a deletion is a
+  tombstone of each live note, built from the server's row so its other fields (`cfi`, `color`, `note`…) are sent
+  back unchanged (a push writes every column it names). A Folito item Readest does not have is pushed; a Folito
+  tombstone that never reached Readest is not.
+- **Placing a note**: by `xpointer0`/`xpointer1` (exact), else by its CFI (`HighlightCFI`, approximate: element
+  indices are counted over the elements that hold text). A note that cannot be placed in the watch's copy is left
+  out (and left alone on the server).
+- **What Folito sends**: highlights as `type: "annotation"`, `style: "highlight"`, `color: "yellow"`, `note: ""`,
+  the passage's `text`, `xpointer0`/`xpointer1` and **no `cfi`**. The Readest apps make the CFI themselves from the
+  XPointers with the real document (`convertXPointersOnPull`), as they do for the koplugin's notes; that is more
+  exact than Folito's CFI, whose element counting can be off by the elements without text (images, empty anchors).
+  Bookmarks go as `type: "bookmark"` with `xpointer0` and the first words as `text`.
+- **Across chapters**: a Readest note (and a CFI range) cannot leave its spine item, so a highlight that runs into
+  the next file is **split** into one note per spine item (`HighlightRange.splitBySpineItem`) rather than clamped
+  to the first: Readest then shows the whole passage. Back on the watch the pieces are one highlight again; a
+  deletion of any piece in Readest deletes it.
+- Style, color and the reader's note are kept on the server but not shown on the watch: every Readest highlight
+  (underline and squiggly too) shows as a normal Folito highlight.
+
 ## Progress mapping
 
 Readest keeps two position fields per book: `location` (an EPUB CFI, written only by the Readest apps) and
@@ -398,3 +455,7 @@ Both are sent; the server ORs them on pull.
   use a dedicated test account. Credentials are never printed.
 - `ReadestLibraryTests` (unit, Linux): request building for every library and storage call, row parsing and the
   lossless push-back, quota/error mapping, and the merge of local and Readest books with the filter.
+- `ReadestNotesTests` (unit, Linux): note ids, the split at spine items (with the CFI of each piece), placing
+  notes by XPointer or CFI, the merge (newer wins, tombstones, ties, pairing with an existing item), the note row
+  and push shapes, the `type=notes` requests, and which books sync notes. `ReadestNotesSyncTests` (watch unit
+  tests, macOS CI): the reader's sync on open and on close, the iPhone relay, and books left alone.

@@ -82,7 +82,7 @@ public struct SyncCapabilities: OptionSet, Sendable, Hashable {
     public init(rawValue: Int) { self.rawValue = rawValue }
     public static let progressPull = SyncCapabilities(rawValue: 1 << 0)
     public static let progressPush = SyncCapabilities(rawValue: 1 << 1)
-    /// Reserved: highlights / notes / bookmarks. No connector implements it yet.
+    /// Bookmarks and highlights (`AnnotationSyncing`): Readest only (#70).
     public static let annotations = SyncCapabilities(rawValue: 1 << 2)
     public static let progress: SyncCapabilities = [.progressPull, .progressPush]
 }
