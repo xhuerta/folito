@@ -336,8 +336,8 @@ final class WatchRealBookUITests: XCTestCase {
         let stepper = WatchUI.element("textSizeStepper", in: app)
         for _ in 0..<abs(delta) {
             let before = stepper.value as? String
-            // The − and + buttons at the stepper's two ends (hidden from accessibility: one adjustable element).
-            stepper.coordinate(withNormalizedOffset: CGVector(dx: delta < 0 ? 0.08 : 0.92, dy: 0.5)).tap()
+            // The − and + buttons at the stepper's two ends (hidden from VoiceOver: one adjustable element).
+            WatchUI.tapStepperButton(stepper, increment: delta > 0)
             let changed = NSPredicate { _, _ in (stepper.value as? String) != before }
             guard XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: changed, object: nil)],
                                    timeout: 5) == .completed else {

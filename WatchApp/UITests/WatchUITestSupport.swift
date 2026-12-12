@@ -37,6 +37,25 @@ enum WatchUI {
         app.descendants(matching: .any).matching(identifier: identifier).element(boundBy: 0)
     }
 
+    /// Taps the − (`increment: false`) or + button of a `CrownFreeStepper` (the text size stepper), at the button's
+    /// own centre.
+    ///
+    /// The tests used to tap the stepper at a fixed fraction of its width (0.08 / 0.92). That point is on the rim
+    /// of the round button: in the reader menu the Text Size row is the last one and runs past the bottom of the
+    /// screen (143 to 212.5 pt on a 197 pt screen), where watchOS scales list rows down, and the − button was
+    /// reported at x 17 to 49 while the tap went to x 14.6, outside its circular hit shape. Two taps in a row
+    /// changed the size, the third did nothing ("mid-chapter text size 15 → 12: the text size did not change from
+    /// 13 points", PR job 150647173822). The buttons are hidden from VoiceOver but are in the UI test tree (`minus`,
+    /// `plus`); the fixed fraction is kept only as a fallback if they are not.
+    static func tapStepperButton(_ stepper: XCUIElement, increment: Bool) {
+        let button = stepper.descendants(matching: .button).matching(identifier: increment ? "plus" : "minus").firstMatch
+        if button.exists, !button.frame.isEmpty {
+            button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        } else {
+            stepper.coordinate(withNormalizedOffset: CGVector(dx: increment ? 0.92 : 0.08, dy: 0.5)).tap()
+        }
+    }
+
     /// Library -> Settings.
     static func openSettings(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let button = element("settingsButton", in: app)

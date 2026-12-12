@@ -59,9 +59,9 @@ final class WatchTextSizeUITests: XCTestCase {
         WatchUI.openReaderMenu(app, file: file, line: line)
         let stepper = WatchUI.element("textSizeStepper", in: app)
         let sizeBefore = stepper.value as? String
-        // The + button at the stepper's trailing end (the − and + are hidden from accessibility; the stepper is one
+        // The + button at the stepper's trailing end (the − and + are hidden from VoiceOver; the stepper is one
         // adjustable element).
-        stepper.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        WatchUI.tapStepperButton(stepper, increment: true)
         let changed = NSPredicate { _, _ in (stepper.value as? String) != sizeBefore }
         guard XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: changed, object: nil)], timeout: 5) == .completed else {
             return WatchUI.fail("\(step): the text size did not change (\(sizeBefore ?? "?"))", in: app, file: file, line: line)

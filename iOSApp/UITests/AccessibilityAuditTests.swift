@@ -62,7 +62,9 @@ final class AccessibilityAuditTests: XCTestCase {
     /// `open` navigates from the Library to the screen; `openAtLargestText`, if given, replaces it for the largest
     /// size. `formFooterFindingsAtLargestText` accepts, at the largest size only, the element-less findings that
     /// the screen's `Form` section footers cause (see `verdict`). `afterScrollAtLargestText`, if given, runs after
-    /// each scroll of the largest-size pass (to scroll past rows another test audits). `sizes` runs only one of
+    /// each scroll of the largest-size pass (to scroll past rows another test audits). `largestTextTopThenEnd` makes
+    /// the largest-size pass exactly two pages: the screen as `open` leaves it, then the end of the list
+    /// (`scrollToLastRow`; see `topThenEndPages`). `sizes` runs only one of
     /// the two passes, for a screen whose two passes together do not fit in one test's 300 s (the audit of the
     /// other size is then a test of its own).
     @MainActor
@@ -70,6 +72,7 @@ final class AccessibilityAuditTests: XCTestCase {
                              extraArguments: [String] = [],
                              sizes: AuditSizes = .both,
                              formFooterFindingsAtLargestText: Bool = false,
+                             largestTextTopThenEnd: Bool = false,
                              file: StaticString = #filePath, line: UInt = #line,
                              afterScrollAtLargestText: (@MainActor (XCUIApplication) -> Void)? = nil,
                              openAtLargestText: (@MainActor (XCUIApplication) -> Void)? = nil,
@@ -106,7 +109,10 @@ final class AccessibilityAuditTests: XCTestCase {
             let large = launch(seedSampleBook: seedSampleBook, largestText: true, showTour: showTour,
                                extraArguments: extraArguments)
             if let openAtLargestText { openAtLargestText(large) } else { open(large) }
-            try forEachPage(of: large, afterScroll: afterScrollAtLargestText) {
+            let afterScroll: (@MainActor (XCUIApplication) -> Void)? =
+                largestTextTopThenEnd ? Self.scrollToLastRow : afterScrollAtLargestText
+            try forEachPage(of: large, maxPages: largestTextTopThenEnd ? Self.topThenEndPages : Self.maxPages,
+                            afterScroll: afterScroll) {
                 for type in Self.largestTextTypes {
                     failures += try audit(large, type, acceptFormFooterFindings: formFooterFindingsAtLargestText).failures
                 }
@@ -120,16 +126,28 @@ final class AccessibilityAuditTests: XCTestCase {
     }
 
     /// Runs `body` on the current scroll position, then scrolls down by about 40% of the screen and runs it
-    /// again, until the content stops moving (at most 10 pages). Small steps, so that every element is audited
-    /// at least once away from the top and bottom bars. `afterScroll` runs after each scroll.
+    /// again, until the content stops moving (at most `maxPages` pages). Small steps, so that every element is
+    /// audited at least once away from the top and bottom bars. `afterScroll` runs after each scroll.
     @MainActor
-    private func forEachPage(of app: XCUIApplication, afterScroll: (@MainActor (XCUIApplication) -> Void)? = nil,
+    private func forEachPage(of app: XCUIApplication, maxPages: Int = AccessibilityAuditTests.maxPages,
+                             afterScroll: (@MainActor (XCUIApplication) -> Void)? = nil,
                              _ body: @MainActor () throws -> Void) throws {
-        for _ in 0..<10 {
+        for page in 1...maxPages {
             try body()
-            guard Self.scrollDownIfPossible(app, afterScroll: afterScroll) else { break }
+            guard page < maxPages, Self.scrollDownIfPossible(app, afterScroll: afterScroll) else { break }
         }
     }
+
+    private static let maxPages = 10
+
+    /// The top-then-end passes (`largestTextTopThenEnd`): the first page, then the end of the list. They used to
+    /// be plain `forEachPage` passes with `afterScroll: scrollToLastRow`, so every page after the first scrolled
+    /// back to the same end of the list and audited the same last screen again. And the pass never stopped early:
+    /// at that end the drags still changed the layout signature (five drags logged per page), so each such test
+    /// ran all 10 pages. `testLibrarySearchLargestTextAudit` took 297 s of its 300 s allowance (nightly run
+    /// 48350693696, job 148476278344: 56 drags, 10 pages) and the `browse` shard 1398 s of audits, within a minute
+    /// of its step's 30 minutes (#192). Pages 3 to 10 added no screen that page 2 had not audited.
+    private static let topThenEndPages = 2
 
     /// Scrolls down once and tells whether the content moved. A drag that leaves the content where it was is
     /// tried once more before it counts as the end of the content: on CI (PR #124, e0f1a73) the first drag on
@@ -442,7 +460,7 @@ final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     func testLibraryWithBookAudit() throws {
         try auditScreen("Library (one book)", seedSampleBook: true,
-                        afterScrollAtLargestText: Self.scrollToLastRow,
+                        largestTextTopThenEnd: true,
                         openAtLargestText: Self.openWatchNoticeAtTop) { app in
             let row = app.descendants(matching: .any)["libraryRow"]
             // At the largest text size the watch status above the book can fill the screen: scroll to the row.
@@ -475,7 +493,7 @@ final class AccessibilityAuditTests: XCTestCase {
     func testLibraryReadestLocalRowAudit() throws {
         try auditScreen("Library (Readest, on this iPhone)", seedSampleBook: true,
                         extraArguments: ["-UITestingMockReadest", "-library.filter", "onThisDevice"],
-                        afterScrollAtLargestText: Self.scrollToLastRow,
+                        largestTextTopThenEnd: true,
                         openAtLargestText: Self.openWatchNoticeAtTop) { app in
             let row = app.descendants(matching: .any)["libraryRow"]
             for _ in 0..<6 where !row.waitForExistence(timeout: 2) { Self.scrollDown(app) }
@@ -621,7 +639,7 @@ final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     func testLibrarySearchLargestTextAudit() throws {
         try auditScreen("Library (search)", extraArguments: ["-UITestingSeedLargeLibrary"], sizes: .largestOnly,
-                        afterScrollAtLargestText: Self.scrollToLastRow) { app in
+                        largestTextTopThenEnd: true) { app in
             Self.searchAndScrollToEnd("mars\n", expecting: "libraryRow", "No search results", in: app)
         }
     }
@@ -682,7 +700,7 @@ final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     func testLibraryAuthorsLargestTextAudit() throws {
         try auditScreen("Library (by author)", extraArguments: Self.authorsArguments, sizes: .largestOnly,
-                        afterScrollAtLargestText: Self.scrollToLastRow, open: Self.openAuthors)
+                        largestTextTopThenEnd: true, open: Self.openAuthors)
     }
 
     /// *By Series* (`-library.browse series`): *Barsoom* (The Gods of Mars), then *Not in a Series*.
@@ -695,7 +713,7 @@ final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     func testLibrarySeriesLargestTextAudit() throws {
         try auditScreen("Library (by series)", extraArguments: Self.seriesArguments, sizes: .largestOnly,
-                        afterScrollAtLargestText: Self.scrollToLastRow, open: Self.openSeries)
+                        largestTextTopThenEnd: true, open: Self.openSeries)
     }
 
     // MARK: Collections (#164, shard `browse`)
@@ -742,7 +760,7 @@ final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     func testLibraryCollectionsLargestTextAudit() throws {
         try auditScreen("Library (by collection)", extraArguments: Self.collectionsArguments, sizes: .largestOnly,
-                        afterScrollAtLargestText: Self.scrollToLastRow, open: Self.openCollections)
+                        largestTextTopThenEnd: true, open: Self.openCollections)
     }
 
     @MainActor

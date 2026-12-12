@@ -37,6 +37,7 @@ IRRELEVANT_FILES = (
     "scripts/make_icons.py",
     "scripts/check_strings.py",
     "scripts/validate_release.py",
+    "scripts/ci/rerun_unacquired.py",
     ".github/dependabot.yml",
 )
 # Workflows that build or test on macOS simulators; a change to one runs only that workflow's jobs.
@@ -44,7 +45,7 @@ SIMULATOR_WORKFLOWS = ("macos.yml", "accessibility.yml")
 
 
 # Workflows that never run the simulator jobs (Linux, CLA, release archive / TestFlight).
-OTHER_WORKFLOWS = ("linux.yml", "cla.yml", "release.yml", "release-check.yml")
+OTHER_WORKFLOWS = ("linux.yml", "cla.yml", "release.yml", "release-check.yml", "rerun-unacquired.yml")
 
 
 def affected(path, workflow):
@@ -86,6 +87,7 @@ def self_test():
         (["iOSApp/README.md", "docs/x.png"], "macos.yml", []),
         ([".github/workflows/linux.yml"], "macos.yml", []),
         ([".github/workflows/accessibility.yml"], "macos.yml", []),
+        ([".github/workflows/rerun-unacquired.yml", "scripts/ci/rerun_unacquired.py"], "accessibility.yml", []),
         ([".github/workflows/accessibility.yml"], "accessibility.yml", BOTH),
         ([".github/workflows/macos.yml"], "macos.yml", BOTH),
         ([".github/workflows/new.yml"], "macos.yml", BOTH),
