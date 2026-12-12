@@ -117,6 +117,24 @@ call and reuses its last snapshot between drags, because each query costs a roun
 pushed `testCatalogsAtLargestTextSize` past the 180 s per-test allowance. XCTest then restarted the test runner and
 xcodebuild failed although every test passed. `CatalogsUITests` now allows 300 s per test.
 
+**Google Drive** (#163, docs/GOOGLE_DRIVE.md). Builds with a Google OAuth client add *Google Drive* to the
+Library's + menu (an SF Symbol and a text, like the other items); without one the item is not there. The sheet is
+built like the Catalogs list: cards in a `ScrollView` with one layout at every size, an icon close button (✕,
+labelled *Done*), the explanation in `.body`, notes in `.footnote` `secondaryText`. *Choose Books in Google Drive…*
+is an action row (an icon and a text in a plain stack, 44 pt minimum) with the hint "Opens Google in a browser
+window to sign in and choose files."; while it works the row becomes a spinner with a text ("Opening Google
+Drive…", "Adding books…", "Checking for updates…"), one element. Each picked file is one element that reads
+"file name, status" ("Pride and Prejudice.epub, Added to your library"); the status is text with an icon, never
+colour alone, and wraps at every size. A file that changed in Google Drive has an *Update* action row under it,
+labelled "Update “file name”" with a hint. *Check for Updates* (with a hint) and *Sign Out of Google Drive* (in the
+high-contrast `destructiveText` colour, confirmed by a dialog that says the books stay) are in a *Google Account*
+card. Results are announced ("Downloaded “title”.", "Updated “title”.", "All books are up to date.", "Signed out
+of Google Drive."). Google's own sign-in and file picker open in the system browser window
+(`ASWebAuthenticationSession`) and are Google's pages, not audited here. Audited by `testGoogleDriveAudit` and
+`testGoogleDriveLargestTextAudit` (shard `drive`, `-UITestingGoogleDrive`: one row in each state), the two sizes
+as two tests so that each stays well inside the 300 s allowance; screenshots at the default and AX5 sizes in the
+`google-drive-screenshots` artifact (`GoogleDriveUITests`).
+
 **Library search, sort and browse** (#114). From eight books on, the Library's first row is a search field with a
 visible label above it (*Search Library*; placeholder text is below 4.5:1), as on the catalog pages, and a *Clear
 Search* button (44 pt) once it holds text; the field has a hint ("Finds books by title, author or series."). It is
@@ -198,7 +216,7 @@ and the Catalogs screens with fixed feeds and no network (`-UITestingMockCatalog
 a catalog page, a catalog book, a page that needs a sign-in, the Sign In form and Edit Catalog.
 
 **When it runs.** The audit drives the simulator screen by screen and its 20 tests take about 30 minutes on CI
-(run as six parallel shards of `AccessibilityAuditTests`: `library`, `book`, `catalogs`, `signin`, `browse` and `rest`), so it is not
+(run as seven parallel shards of `AccessibilityAuditTests`: `library`, `book`, `catalogs`, `signin`, `browse`, `drive` and `rest`), so it is not
 part of the PR-blocking macOS workflow and not a required check. It has its own workflow,
 `.github/workflows/accessibility.yml` ("Accessibility audit"), which runs:
 - every night on `main` (not on every push);

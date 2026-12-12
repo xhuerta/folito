@@ -21,6 +21,10 @@ struct LibraryView: View {
     /// The Catalogs list and catalog downloads; kept while the Library is alive, so a download continues when the
     /// sheet is closed.
     @StateObject private var catalogs = UITesting.makeCatalogStore()
+    @State private var showGoogleDrive = false
+    /// The Google Drive import (#163, docs/GOOGLE_DRIVE.md); kept while the Library is alive, like `catalogs`. Not
+    /// offered when the build has no Google OAuth client (`GoogleDriveStore.isAvailable`).
+    @StateObject private var googleDrive = UITesting.makeGoogleDriveStore()
     @AppStorage("library.filter") private var filterRaw = LibraryFilter.all.rawValue
     /// Filter menu: leave finished books out of the list.
     @AppStorage("library.hideFinished") private var hideFinished = false
@@ -125,7 +129,7 @@ struct LibraryView: View {
                 || readest?.downloads.isEmpty == false || readest?.uploading.isEmpty == false,
             showsError: library.importError != nil || readest?.alert != nil || readest?.refreshError != nil
                 || readest?.needsSignIn == true,
-            isPresentingModal: showImporter || showOtherSamples || showCatalogs || deletion.entry != nil || deletion.choice != nil
+            isPresentingModal: showImporter || showOtherSamples || showCatalogs || showGoogleDrive || deletion.entry != nil || deletion.choice != nil
                 || deletion.readestBook != nil || collectionTarget != nil || showManageCollections || showSelectBooks
                 || showNewCollection)
     }
@@ -481,7 +485,8 @@ struct LibraryView: View {
                 ProgressView()
                     .accessibilityLabel("Importing book")
             } else {
-                // The add menu: a file from the Files app, or a book from an OPDS catalog (docs/OPDS.md).
+                // The add menu: a file from the Files app, a book from an OPDS catalog (docs/OPDS.md), or books
+                // from Google Drive when this build has a Google OAuth client (docs/GOOGLE_DRIVE.md).
                 Menu {
                     Button { showImporter = true } label: {
                         Label("Import EPUB", systemImage: "doc")
@@ -490,6 +495,12 @@ struct LibraryView: View {
                         Label { Text("Catalogs", comment: "Library add menu: browse OPDS catalogs") } icon: { Image(systemName: "books.vertical") }
                     }
                     .accessibilityIdentifier("libraryCatalogs")
+                    if googleDrive.isAvailable {
+                        Button { showGoogleDrive = true } label: {
+                            Label { Text("Google Drive", comment: "Library add menu: import books from Google Drive") } icon: { Image(systemName: "externaldrive") }
+                        }
+                        .accessibilityIdentifier("libraryGoogleDrive")
+                    }
                 } label: {
                     Label { Text("Add Books", comment: "Library toolbar: the + menu (Import EPUB, Catalogs)") } icon: { Image(systemName: "plus") }
                 }
@@ -506,6 +517,9 @@ struct LibraryView: View {
         }
         .sheet(isPresented: $showCatalogs) {
             CatalogsView(catalogs: catalogs, library: library)
+        }
+        .sheet(isPresented: $showGoogleDrive) {
+            GoogleDriveView(drive: googleDrive, library: library)
         }
         .sheet(item: $collectionTarget) { target in
             CollectionPicker(target: target, library: library)

@@ -178,6 +178,9 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          # Optional (docs/GOOGLE_DRIVE.md): without them the build has no Google Drive import.
+          GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+          GOOGLE_OAUTH_REDIRECT_SCHEME: ${{ secrets.GOOGLE_OAUTH_REDIRECT_SCHEME }}
         run: |
           set -euo pipefail
           mkdir -p build
@@ -194,6 +197,8 @@ jobs:
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             WR_BUNDLE_ID="$WR_BUNDLE_ID" \
+            WR_GOOGLE_CLIENT_ID="${GOOGLE_OAUTH_CLIENT_ID:-}" \
+            WR_GOOGLE_REDIRECT_SCHEME="${GOOGLE_OAUTH_REDIRECT_SCHEME:-}" \
             MARKETING_VERSION="$WR_VERSION" \
             CURRENT_PROJECT_VERSION="$WR_BUILD" \
             2>&1 | tee build/archive.log | tail -n 200

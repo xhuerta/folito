@@ -59,6 +59,11 @@ enum UITesting {
     /// `-UITestingSeedHighlights` (with `-UITestingSeedSampleBook`): the sample book has two highlights, one of them
     /// longer than the card shows, as if made on the watch (#165).
     static let seedHighlightsArgument = "-UITestingSeedHighlights"
+    /// `-UITestingGoogleDrive`: the Google Drive import is available with a placeholder OAuth client and signed in
+    /// (in-memory Keychain, throw-away defaults), and its screen lists one picked file in each state; nothing
+    /// contacts Google (every request fails as if offline, and the browser window never opens). Every other
+    /// UI-testing launch has no Google Drive at all, whatever the build's configuration (docs/GOOGLE_DRIVE.md).
+    static let googleDriveArgument = "-UITestingGoogleDrive"
     /// The seeded *Emma* (`-UITestingSeedCovers`).
     static let emmaHash = "00000000000000000000000000e00a01"
     static let bookTextsEnvironment = "UITESTING_BOOK_TEXTS"
@@ -339,6 +344,36 @@ enum UITesting {
                             keychain: keychain)
     }
 
+    @MainActor
+    static func makeGoogleDriveStore() -> GoogleDriveStore {
+        let args = ProcessInfo.processInfo.arguments
+        let mock = args.contains(googleDriveArgument)
+        guard isActive || mock else { return GoogleDriveStore() }
+        guard mock else { return GoogleDriveStore(config: nil) }
+        let defaults = UserDefaults(suiteName: "uitesting-google-drive-\(UUID().uuidString)") ?? .standard
+        var keychain = GoogleDriveStore.makeKeychain()
+        keychain.memory = MemoryKeychain()
+        let tokens = GoogleTokens(accessToken: "uitesting", refreshToken: "uitesting", expiresAt: .distantFuture) // i18n-ignore: UI-test fixture
+        if let data = try? JSONEncoder().encode(tokens) {
+            try? keychain.set(String(decoding: data, as: UTF8.self), account: GoogleDriveStore.tokensAccount)
+        }
+        let store = GoogleDriveStore(config: GoogleDriveConfig(clientID: "000000000000-uitesting.apps.googleusercontent.com", // i18n-ignore: UI-test fixture
+                                                               redirectScheme: nil),
+                                     defaults: defaults, keychain: keychain, transport: OfflineGoogleTransport(),
+                                     presenter: CancellingGooglePresenter())
+        func file(_ id: String, _ name: String, _ type: String) -> DriveFile {
+            DriveFile(id: id, name: name, mimeType: type, modifiedTime: "2026-11-03T10:15:42.123Z", size: 400_000)
+        }
+        let time = file("uitesting3", "The Time Machine.azw3", "application/octet-stream") // i18n-ignore: UI-test fixture
+        store.seedForUITesting(items: [
+            GoogleDriveItem(id: "uitesting1", name: "Pride and Prejudice.epub", file: nil, state: .imported), // i18n-ignore: UI-test fixture
+            GoogleDriveItem(id: "uitesting2", name: "Alice’s Adventures in Wonderland.epub", file: nil, state: .alreadyInLibrary), // i18n-ignore: UI-test fixture
+            GoogleDriveItem(id: time.id, name: time.name, file: time, state: .updateAvailable(documentHash: sampleBook.documentHash)),
+            GoogleDriveItem(id: "uitesting4", name: "Manual.pdf", file: nil, state: .unsupported), // i18n-ignore: UI-test fixture
+        ], records: [(file("uitesting2", "Alice’s Adventures in Wonderland.epub", "application/epub+zip"), sampleBook.documentHash)]) // i18n-ignore: UI-test fixture
+        return store
+    }
+
     /// A tiny public-domain text (Lewis Carroll, 1865), built in code: no EPUB file ships in the app.
     static let sampleBook: ProcessedBook = {
         let text = "Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do." // i18n-ignore: UI-test fixture (Debug only)
@@ -400,6 +435,8 @@ enum UITesting {
     static func makeOnlineMetadata() -> OnlineMetadataModel { OnlineMetadataModel() }
     @MainActor
     static func makeCatalogStore() -> CatalogStore { CatalogStore() }
+    @MainActor
+    static func makeGoogleDriveStore() -> GoogleDriveStore { GoogleDriveStore() }
     #endif
 }
 
@@ -607,5 +644,18 @@ struct MockOnlineMetadataProvider: OnlineMetadataProviding {
         guard let id = match.coverID else { return nil }
         return UITesting.generatedCover(id == 1 ? .systemPurple : .systemGreen)
     }
+}
+#endif
+
+#if DEBUG
+/// Google Drive in UI tests (`-UITestingGoogleDrive`): every request fails as if offline.
+struct OfflineGoogleTransport: GoogleHTTPTransport {
+    func send(_ request: URLRequest) async throws -> (data: Data, status: Int) { throw GoogleDriveError.offline }
+}
+
+/// Google Drive in UI tests: the browser window is never opened; choosing books behaves as if the user closed it.
+@MainActor
+final class CancellingGooglePresenter: GoogleAuthPresenting {
+    func authenticate(url: URL, callbackScheme: String) async throws -> URL { throw GoogleDriveError.signInCancelled }
 }
 #endif

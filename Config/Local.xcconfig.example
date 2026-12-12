@@ -10,3 +10,8 @@ WR_BUNDLE_ID = com.yourname.folito
 // works as before; only the complications stay on their "Start reading" placeholder (see the README).
 // WR_WATCH_ENTITLEMENTS =
 // WR_WIDGETS_ENTITLEMENTS =
+
+// Google Drive import (docs/GOOGLE_DRIVE.md): your iOS OAuth client ID from Google Cloud. Leave the scheme empty to
+// use the reversed client ID that Google shows for the client.
+// WR_GOOGLE_CLIENT_ID = 123456789012-abcdefghijklmnopqrstuvwxyz012345.apps.googleusercontent.com
+// WR_GOOGLE_REDIRECT_SCHEME =

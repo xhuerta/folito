@@ -19,6 +19,14 @@ WR_APP_GROUP = group.$(WR_BUNDLE_ID)
 WR_WATCH_ENTITLEMENTS = WatchApp/FolitoWatch.entitlements
 WR_WIDGETS_ENTITLEMENTS = WatchWidgets/FolitoWatchWidgets.entitlements
 
+// Google Drive import (#163, docs/GOOGLE_DRIVE.md): the OAuth client ID of an "iOS" OAuth client in Google Cloud
+// (123-abc.apps.googleusercontent.com) and, optionally, the redirect URL scheme (empty: the client's reversed
+// client ID, com.googleusercontent.apps.123-abc). Empty by default: the build then has no Google Drive import
+// and the Library's + menu does not offer it. Set them in Config/Local.xcconfig or on the xcodebuild command
+// line (the release workflow passes the GOOGLE_OAUTH_CLIENT_ID secret); never commit real values.
+WR_GOOGLE_CLIENT_ID =
+WR_GOOGLE_REDIRECT_SCHEME =
+
 // Empty by default so CI and fresh clones build unsigned.
 DEVELOPMENT_TEAM =
 

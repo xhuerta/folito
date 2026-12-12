@@ -9,13 +9,15 @@ optional sync data (section 3). There is no analytics, advertising,
 crash-reporting or third-party SDK, and no tracking. Network traffic goes only to (a) the progress-sync
 service the user chooses and signs in to (a KOReader Sync server, or Readest Cloud; at most one at a time),
 (b) the reader.dict website when the user downloads a dictionary on the iPhone, (c) Open Library when the user
-asks the iPhone to look up missing book details (off by default; section 1b-bis), and (d) an OPDS catalog the user
-opens on the iPhone (section 1b-ter). Word lookups are offline.
+asks the iPhone to look up missing book details (off by default; section 1b-bis), (d) an OPDS catalog the user
+opens on the iPhone (section 1b-ter), and (e) Google, only after the user signs in to import books from Google
+Drive on the iPhone (section 1b-quater; only in builds with a Google OAuth client). Word lookups are offline.
 
 ## 1. Network traffic (complete list)
 
-Only the sync connectors, the dictionary download, the online book-details lookup and the OPDS catalog browser use `URLSession`; there are
-no other networking APIs (no WebKit,
+Only the sync connectors, the dictionary download, the online book-details lookup, the OPDS catalog browser and the
+Google Drive import use `URLSession`; the Google Drive sign-in also opens Google's pages in the system browser window
+(`ASWebAuthenticationSession`); there are no other networking APIs (no WebKit,
 no sockets, no Bonjour). Sync connectors are listed in `SyncConnectorRegistry.standard`
 (`Packages/ReaderCore/Sources/ReaderCore/Sync/Connectors/SyncConnector.swift`).
 
@@ -163,6 +165,30 @@ A downloaded EPUB goes through the normal import (and to the watch); the catalog
 downloaded. Covers are kept in memory while the app runs, not on disk. The developer is not a party and receives
 nothing; each catalog handles requests under its own policy.
 
+### 1b-quater. Google Drive import (iPhone only, on user action only, #163)
+
+Code: `Packages/ReaderCore/Sources/ReaderCore/GoogleDrive/` (`GoogleOAuth`, `GoogleDriveClient`, an ephemeral
+`URLSession`: no cookies, no cache, no credential storage) and `iOSApp/Library/GoogleDriveStore.swift`. Details:
+`docs/GOOGLE_DRIVE.md`. Only in builds whose configuration has a Google OAuth client ID (`WR_GOOGLE_CLIENT_ID`);
+otherwise the feature is absent and nothing below happens. Nothing is contacted when the app starts or the Google
+Drive screen opens.
+
+| Recipient | When | Data sent |
+|---|---|---|
+| Google sign-in and file picker, `accounts.google.com` (and the Google pages it loads), in the system browser window (`ASWebAuthenticationSession`, shares Safari's Google sign-in) | The user taps *Choose Books in Google Drive…* | The OAuth request: Folito's client ID, the redirect URI, the scope `drive.file`, a PKCE challenge and a random state, Picker options (multiple files, book MIME types). The user signs in and picks files on Google's own pages; Folito never sees the Google password. Google redirects back with an authorization code and the ids of the picked files. |
+| `oauth2.googleapis.com` | Right after the redirect; when the access token has expired (about hourly, only while the user uses the feature); on *Sign Out* | `/token`: the code and PKCE verifier, or the refresh token, with the client ID (no client secret). `/revoke`: the refresh token. |
+| `www.googleapis.com` (Drive API v3) | For each picked file; on *Update*; on *Check for Updates* | `Authorization: Bearer` access token. `files/{id}?fields=id,name,mimeType,modifiedTime,size` (metadata) and `files/{id}?alt=media` (contents, only for files that are imported or updated). Only ids of files the user picked. |
+
+Scope: only `https://www.googleapis.com/auth/drive.file`, so Google gives Folito access to the files the user picks
+and nothing else (not the rest of Drive, not the account's email or profile). **Nothing is uploaded** and nothing
+in Drive is changed. A downloaded file goes through the normal import (and to the watch); Drive is not told
+anything about the library. There is no background polling. The tokens (access and refresh token, expiry, scope)
+are kept in the iPhone Keychain only (section 2); the bookkeeping (Drive file id, name, `modifiedTime`, size, the
+library book id, import date) in UserDefaults. *Sign Out of Google Drive* revokes the refresh token at Google
+(best effort) and deletes both; the imported books stay. The developer is not a party: requests go from the
+iPhone straight to Google, under Google's policy. Not sent: anything about the library, other books, reading
+positions, the device or other apps.
+
 ### 1c. Not network, but data movement to document
 
 - iPhone to Apple Watch (WatchConnectivity, local to the user's paired devices, handled by Apple's frameworks):
@@ -197,6 +223,8 @@ nothing; each catalog handles requests under its own policy.
 | "Find Missing Details Online" | UserDefaults (`onlineMetadata.autoLookup`) | Off by default. |
 | Catalogs the user added (name, address) | iPhone: UserDefaults (`catalogs.custom`) | Never leaves the iPhone. Removed with *Remove* in Catalogs. No user name or password is stored here. |
 | Catalog sign-ins (user name and password, per server) | iPhone Keychain only: service `com.xlahuerta.folito.opds`, account `https://host:port`, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, not synchronizable | Sent only to that server over https (1b-ter). Never in UserDefaults, files, logs, iCloud Keychain or the watch; *ThisDeviceOnly* items are not restored onto another device from a backup. In memory while the app runs (`OPDSCredentialVault`). Deleted with *Remove Sign-In* or when the last catalog on that server is removed. |
+| Google Drive sign-in (access token, refresh token, expiry, scope; #163) | iPhone Keychain only: service `com.xlahuerta.folito.google`, account `tokens`, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, not synchronizable | Sent only to Google (1b-quater). Never in UserDefaults, files, logs, iCloud Keychain or the watch. Deleted by *Sign Out of Google Drive*, or when Google refuses the refresh token. |
+| Google Drive bookkeeping (per imported Drive file: file id, name, `modifiedTime`, size, library book id, import date) | iPhone: UserDefaults (`googleDrive.ledger`) | Never leaves the iPhone. Recognizes a file picked again (already in the library, or changed: *Update*). Deleted by *Sign Out of Google Drive*; records of deleted books are dropped. |
 | Readest book list and covers (cache) | iPhone: `Application Support/Folito/readest-library.json`, `Caches/ReadestCovers` | So the Library can show Readest books offline. Removed on Sign Out. |
 | "Upload Imported Books Automatically", Library filter | UserDefaults | Off / All by default. |
 | Reading position, typography, device UUID, pending sync queue | UserDefaults | |
@@ -235,7 +263,9 @@ nothing; each catalog handles requests under its own policy.
   The same holds for OPDS catalogs (1b-ter): the request names only a page or file of a catalog the user chose,
   goes to that catalog and not to the developer, and carries no user data; nothing is declared for it. A catalog
   sign-in is a credential for the user's own server, sent only to it and never to the developer; it is not
-  collected either.
+  collected either. The Google Drive import (1b-quater) is not collection either: the iPhone talks to Google
+  directly with the user's own Google account, only to read files the user picked, and the developer receives
+  nothing (no server, no SDK); the OAuth tokens are credentials. Nothing is declared for it.
 
 | Declared type | What it is in Folito | Sent to |
 |---|---|---|
