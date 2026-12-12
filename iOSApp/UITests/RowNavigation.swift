@@ -59,7 +59,13 @@ enum RowNavigation {
             if element.exists, !element.frame.isEmpty {
                 let frame = element.frame
                 let centre = CGPoint(x: frame.midX, y: frame.midY)
-                if range.contains(centre.y) || bars.contains(where: { $0.contains(centre) }) { return }
+                if range.contains(centre.y) { return }
+                // A button in a bar (Save in Edit Catalog) is not scrolled. Content scrolled under a bar is: its
+                // centre is in the bar's frame too, but the bar covers it, so it is not hittable. Without this check
+                // a Library row whose centre was under the tab bar counted as revealed, `open` found it not
+                // hittable and returned without tapping (PR job 150647185349, `testCollectionLifecycle`: "Book
+                // details did not open from the collection"; its screenshot shows the row below the tab bar).
+                if bars.contains(where: { $0.contains(centre) }), element.isHittable { return }
                 // Positive: the row is below the clear area, so the content moves up.
                 distance = centre.y - (range.lowerBound + range.upperBound) / 2
             } else {

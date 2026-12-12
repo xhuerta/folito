@@ -65,6 +65,10 @@ jobs:
           python3 scripts/ci/pick_platforms.py --self-test
           python3 scripts/ci/pick_audit_shards.py --self-test
 
+      # Which failed Accessibility audit runs are re-run (rerun-unacquired.yml): only jobs that never got a runner.
+      - name: Test the re-run rule
+        run: python3 scripts/ci/rerun_unacquired.py --self-test
+
       # The two shards of the iPhone UI suites (macos.yml): fails if a test class of iOSApp/UITests is in no shard.
       - name: Check the UI test shards
         run: python3 scripts/ci/ui_test_shards.py --self-test
