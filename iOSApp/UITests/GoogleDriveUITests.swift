@@ -112,7 +112,11 @@ final class GoogleDriveUITests: XCTestCase {
 
         app.buttons["googleDriveDone"].tap()
         XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Alice'")).firstMatch.exists,
-                      "the book stays after signing out")
+        // At the largest text size the "No Apple Watch" notice fills the first screen and rows below it are not in
+        // the accessibility tree until scrolled to (docs/ACCESSIBILITY.md), so the row is revealed first.
+        let book = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == 'libraryRow' AND label CONTAINS 'Alice'")).firstMatch
+        RowNavigation.reveal(book, in: app)
+        XCTAssertTrue(book.waitForExistence(timeout: 5), "the book stays after signing out")
     }
 }

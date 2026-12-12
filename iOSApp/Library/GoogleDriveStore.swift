@@ -109,12 +109,12 @@ final class GoogleDriveStore: ObservableObject {
     private let keychain: KeychainStore
     private let presenter: GoogleAuthPresenting
 
-    static let ledgerKey = "googleDrive.ledger"
-    static let keychainService = "com.xlahuerta.folito.google"
-    static let tokensAccount = "tokens"
+    nonisolated static let ledgerKey = "googleDrive.ledger"
+    nonisolated static let keychainService = "com.xlahuerta.folito.google"
+    nonisolated static let tokensAccount = "tokens"
     /// Info.plist keys, filled from `WR_GOOGLE_CLIENT_ID` / `WR_GOOGLE_REDIRECT_SCHEME` (project.yml).
-    static let clientIDKey = "FolitoGoogleClientID"
-    static let redirectSchemeKey = "FolitoGoogleRedirectScheme"
+    nonisolated static let clientIDKey = "FolitoGoogleClientID"
+    nonisolated static let redirectSchemeKey = "FolitoGoogleRedirectScheme"
 
     /// The Keychain for the tokens: this device only, readable after the first unlock.
     nonisolated static func makeKeychain() -> KeychainStore {
