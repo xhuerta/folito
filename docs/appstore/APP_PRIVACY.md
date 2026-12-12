@@ -134,6 +134,11 @@ advertising and no data broker, so *Tracking* stays **No**.
 * **OPDS catalogs** (iPhone only, on an explicit tap): the page or file address of a catalog the user opened (a
   preset or one they added) goes to that catalog; nothing about the user, no cookies or credentials; not collected
   (the same reasoning as Open Library above), no new data type (`docs/PRIVACY_DATA_MAP.md` 1b-ter).
+* **Google Drive import** (iPhone only, builds with a Google OAuth client, on an explicit tap): the user signs in
+  to Google in the system browser window and picks files; the iPhone then reads only those files (metadata and
+  contents) from the Drive API with the `drive.file` scope. Nothing is uploaded; the tokens stay in the iPhone
+  Keychain; the developer receives nothing. Not collected (the iPhone talks to Google directly with the user's own
+  account, as with Open Library above), no new data type (`docs/PRIVACY_DATA_MAP.md` 1b-quater).
 * **Dictionaries**: downloaded on the iPhone from `www.reader-dict.com` only when the user taps Download or
   Update (plus a HEAD update check while *Settings › Dictionaries* is open). Lookups run on the watch offline.
 * **Between the user's own devices** (WatchConnectivity): books, dictionaries, typography and the active sync

@@ -402,6 +402,23 @@ final class LibraryStore: ObservableObject {
         onDeleted?(entry)
     }
 
+    /// A newer version of a book was imported (*Update* in Google Drive, #163) and got another id, since its file
+    /// changed: the new book takes the old one's place in its collections and keeps its read status and sync
+    /// switch, then the old copy is deleted (from the watch too, through `onDeleted`). Nothing happens when both
+    /// ids are the same (the content did not change) or either book is missing.
+    func replaceBook(_ oldHash: String, with newHash: String) {
+        guard oldHash != newHash, let old = entries.first(where: { $0.documentHash == oldHash }),
+              let i = entries.firstIndex(where: { $0.documentHash == newHash }) else { return }
+        if entries[i].readStatus == nil { entries[i].readStatus = old.readStatus }
+        if entries[i].syncSwitch == nil { entries[i].syncSwitch = old.syncSwitch }
+        save()
+        if !collections.ids(containing: oldHash).isEmpty {
+            collections.replaceBook(oldHash, with: newHash)
+            saveCollections()
+        }
+        delete(old)
+    }
+
     // MARK: Read status
 
     /// The marks of every book that has one, for the watch (`ReadStatusSync`).

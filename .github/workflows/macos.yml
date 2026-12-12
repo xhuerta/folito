@@ -333,6 +333,16 @@ jobs:
             ios-ui-tests.log
           if-no-files-found: ignore
 
+      - name: Upload Google Drive screenshots
+        if: always() && env.UI_TIER == 'true' && contains(steps.ui.outputs.artifacts, 'google-drive-screenshots ')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: google-drive-screenshots
+          path: |
+            google-drive-screenshots
+            ios-ui-tests.log
+          if-no-files-found: ignore
+
       # Watch Library with Settings > Show Covers on and off, at the default and the largest accessibility text size
       # (WatchApp/UITests/WatchCoversScreenshotTests.swift). UI tier: on main on the smallest and the largest watch
       # simulator the runner has, on a PR labelled `ui` only on the simulator the unit tests ran on. Exported as

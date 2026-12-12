@@ -68,6 +68,11 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+        # Google Drive import (#163): from Config/Base.xcconfig, empty unless the owner set them (docs/GOOGLE_DRIVE.md).
+        # Empty: no Google Drive in the Library's + menu. The redirect scheme needs no CFBundleURLTypes entry:
+        # ASWebAuthenticationSession catches the redirect itself.
+        FolitoGoogleClientID: $(WR_GOOGLE_CLIENT_ID)
+        FolitoGoogleRedirectScheme: $(WR_GOOGLE_REDIRECT_SCHEME)
         # ATS (#9): https stays the default. NSAllowsLocalNetworking lets plain http:// reach
         # local-network servers (IP addresses, *.local, dotless host names) without disabling ATS
         # elsewhere. For a self-hosted server on a public host name served over http, add a

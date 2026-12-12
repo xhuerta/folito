@@ -945,6 +945,39 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    // MARK: Google Drive
+
+    /// Library › + › Google Drive with `-UITestingGoogleDrive`: a placeholder OAuth client, signed in, one picked
+    /// file in each state (added, already in the library, a newer version with *Update*, not a book format), *Check
+    /// for Updates* and *Sign Out of Google Drive*. Nothing contacts Google (docs/GOOGLE_DRIVE.md).
+    @MainActor
+    private static func openGoogleDrive(_ app: XCUIApplication) {
+        let menu = app.buttons["libraryAddMenu"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "Add menu missing")
+        menu.tap()
+        let item = app.buttons["libraryGoogleDrive"].exists ? app.buttons["libraryGoogleDrive"] : app.buttons["Google Drive"]
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "Google Drive menu item missing")
+        item.tap()
+        XCTAssertTrue(app.navigationBars["Google Drive"].waitForExistence(timeout: 5), "Google Drive did not open")
+        _ = app.buttons["googleDriveChoose"].waitForExistence(timeout: 5)
+        waitForScrollToSettle(app)
+    }
+
+    /// The Google Drive screen at the default text size. Its two passes are two tests (shard `drive`), so that
+    /// each stays well inside the 300 s allowance.
+    @MainActor
+    func testGoogleDriveAudit() throws {
+        try auditScreen("Google Drive", seedSampleBook: true, extraArguments: ["-UITestingGoogleDrive"],
+                        sizes: .defaultOnly, open: Self.openGoogleDrive)
+    }
+
+    /// The Google Drive screen at the largest accessibility text size (see `testGoogleDriveAudit`).
+    @MainActor
+    func testGoogleDriveLargestTextAudit() throws {
+        try auditScreen("Google Drive", seedSampleBook: true, extraArguments: ["-UITestingGoogleDrive"],
+                        sizes: .largestOnly, open: Self.openGoogleDrive)
+    }
+
     // MARK: Welcome tour
 
     /// The tour's first page (it opens on first launch). Its later pages use the same layout.

@@ -364,6 +364,14 @@ before this need to be imported again to get their pictures.
   the iPhone Keychain and sent only to that server over https). Catalogs are contacted only when you open
   them; *Download* takes the catalog's DRM-free EPUB (else KEPUB, else AZW3 / MOBI, else FB2, else HTML, else TXT) and imports it like any other file. See
   [docs/OPDS.md](docs/OPDS.md).
+- From Google Drive (iPhone, builds with a Google OAuth client): **+ › Google Drive › Choose Books in Google Drive…**
+  signs in to Google and opens Google's file picker in a browser window; pick one or more books and they are imported
+  like any other file. Folito asks only for the `drive.file` scope, so it sees only the files you pick; nothing is
+  uploaded, and the sign-in stays in the iPhone Keychain. Picking a file again says it is already in the library, or
+  offers *Update* when it changed in Drive; *Check for Updates* checks the books imported from Drive. *Sign Out of
+  Google Drive* forgets the sign-in and the Drive bookkeeping and keeps the books. Folders can't be chosen (open the
+  folder in the picker and select its books). The OAuth client is set by the owner in the build configuration and
+  never committed; without it the option is not shown. See [docs/GOOGLE_DRIVE.md](docs/GOOGLE_DRIVE.md).
 
 ### Covers and book details
 
@@ -472,6 +480,7 @@ What runs where: [docs/TESTING.md](docs/TESTING.md). Future plans: [ROADMAP.md](
 | [PRIVACY_DATA_MAP.md](docs/PRIVACY_DATA_MAP.md) | What data is stored and sent, and where |
 | [ONLINE_METADATA.md](docs/ONLINE_METADATA.md) | Optional lookup of missing covers and details on Open Library |
 | [OPDS.md](docs/OPDS.md) | Browsing OPDS catalogs and downloading EPUBs from them |
+| [GOOGLE_DRIVE.md](docs/GOOGLE_DRIVE.md) | Importing books from Google Drive, and the Google Cloud setup it needs |
 | [EXPORT_COMPLIANCE.md](docs/EXPORT_COMPLIANCE.md) | Export compliance (encryption) |
 | [ROADMAP.md](ROADMAP.md) | Future plans |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute, CLA |

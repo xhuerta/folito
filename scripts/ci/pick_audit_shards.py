@@ -24,6 +24,7 @@ Shards (accessibility.yml, job `ios`):
   signin    Sign-in needed, Sign In, Edit Catalog, catalog search
   browse    Library search, no results (two sizes), By Author, By Series, By Collection and the Collections
             screen (two sizes each)
+  drive     the Google Drive screen (#163), at the default and the largest text size
   rest      every other audit: welcome tour, Settings, Progress Sync, Acknowledgements, Reading
 
 Usage: scripts/ci/pick_audit_shards.py < changed-paths.txt
@@ -40,7 +41,7 @@ from pick_platforms import BOTH, affected  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 WORKFLOW = "accessibility.yml"
-ALL_SHARDS = ["library", "book", "catalogs", "signin", "browse", "rest"]
+ALL_SHARDS = ["library", "book", "catalogs", "signin", "browse", "drive", "rest"]
 CATALOG_SHARDS = ["catalogs", "signin"]
 
 # Paths of the iPhone app whose screens only some shards audit. The types these files declare were checked for
@@ -70,6 +71,10 @@ SHARDS_FOR_PATH = {
     "iOSApp/Library/LibraryBrowseFacts.swift": ["library", "book", "browse"],
     # The Highlights card of the book details (#165), audited by testBookDetailHighlightsAudit.
     "iOSApp/Views/BookHighlightsSection.swift": ["book"],
+    # The Google Drive screen (#163); its store is also created by the Library, but its strings and rows are only
+    # on this screen (the Library's + menu item is in LibraryView.swift, which runs every shard).
+    "iOSApp/Views/GoogleDriveView.swift": ["drive"],
+    "iOSApp/Library/GoogleDriveStore.swift": ["drive"],
     # The sample book's badge on Library rows.
     "iOSApp/Views/SampleBadge.swift": ["library", "book"],
 }
@@ -127,6 +132,8 @@ def self_test():
         (["iOSApp/Views/SettingsView.swift"], ["ios"], ["book", "rest"]),
         (["iOSApp/Views/TypographySettingsView.swift"], ["ios"], ["rest"]),
         (["iOSApp/Views/BookHighlightsSection.swift"], ["ios"], ["book"]),
+        (["iOSApp/Views/GoogleDriveView.swift", "iOSApp/Library/GoogleDriveStore.swift"], ["ios"], ["drive"]),
+        (["iOSApp/UITests/GoogleDriveUITests.swift"], ["ios"], a),
         (["iOSApp/Library/HighlightsModel.swift"], ["ios"], a),
         (["iOSApp/Resources/Acknowledgements/License-X.txt"], ["ios"], ["rest"]),
         (["iOSApp/Views/CatalogsView.swift", "iOSApp/Views/SyncSettingsView.swift"], ["ios"], ["catalogs", "signin", "rest"]),

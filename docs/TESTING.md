@@ -21,10 +21,11 @@ test targets.
 | Online book details UI tests (`FolitoUITests/OnlineMetadataUITests`: Settings › Book Details, Find Details Online, confirmation sheet, Remove Online Details; mocked Open Library, no network) | macOS runner, iPhone simulator; UI tier (`ios` / `ios-ui-2` jobs on `main` and on PRs labelled `ui`, see "UI shards") | `xcodebuild test -scheme Folito -only-testing:FolitoUITests/OnlineMetadataUITests`; screenshots in the `online-metadata-screenshots` artifact | 6 |
 | Catalogs UI tests (`FolitoUITests/CatalogsUITests`: Catalogs list, a section, a page of books, a book, Add Catalog and its error; a page that needs a sign-in, Sign In with a wrong and the right password, Edit Catalog and Remove Sign-In; search: the search field, results with Load More, a book from the results, a search that finds nothing; each at the default and the largest text size; fixed feeds, in-memory Keychain, no network) | macOS runner, iPhone simulator; UI tier (`ios` / `ios-ui-2` jobs on `main` and on PRs labelled `ui`, see "UI shards") | `xcodebuild test -scheme Folito -only-testing:FolitoUITests/CatalogsUITests`; screenshots in the `catalogs-screenshots` artifact | 6 |
 | Library search and browse UI tests (`FolitoUITests/LibraryBrowseUITests`, `-UITestingSeedLargeLibrary`: eight books; search ignoring case and accents, a book opened from the results and back with the navigation bar, the field, the search and the results still there (also at the largest text size), a search that finds nothing, the sort orders, *By Series* in series order, *By Author* with a search; collections: one created from the empty *By Collection*, a book added from its details, browsed, opened and back, the collection deleted with the book kept, and two books added at once to a seeded collection, `-UITestingSeedCollections`) | macOS runner, iPhone simulator; UI tier (`ios` / `ios-ui-2` jobs on `main` and on PRs labelled `ui`, see "UI shards") | `xcodebuild test -scheme Folito -only-testing:FolitoUITests/LibraryBrowseUITests`; screenshots in the `library-browse-screenshots` artifact | 8 |
+| Google Drive UI tests (`FolitoUITests/GoogleDriveUITests`, #163: an unconfigured build has no Google Drive in the + menu; with `-UITestingGoogleDrive` (placeholder OAuth client, signed in, one picked file in each state, every request fails as if offline, the browser window never opens) the entry point, the rows, *Update*, *Check for Updates*, *Sign Out of Google Drive* with its confirmation (the book stays) and a closed browser window that is not an error; at the default and the largest text size. No real Google sign-in runs in CI) | macOS runner, iPhone simulator; UI tier (`ios` job, shard ui-1, on `main` and on PRs labelled `ui`) | `xcodebuild test -scheme Folito -only-testing:FolitoUITests/GoogleDriveUITests`; screenshots in the `google-drive-screenshots` artifact | 3 |
 | App Store screenshots (`FolitoUITests/AppStoreScreenshotTests`, `FolitoWatchUITests/WatchAppStoreScreenshotTests`: iPhone Library, book details and Reading tab; watch reader, word lookup, Library, sepia reader and reader menu; English here, all eight languages in `app-store-localized.yml`, run by hand) | macOS runner; `main`, manual runs and PRs labelled **`screenshots`** (not the `ui` label). One simulator per App Store display size (two iPhone sizes, one watch size), picked by `scripts/ci/appstore_simulator.py`, status bar overridden | `scripts/ci/appstore_screenshots.sh`; sizes checked by `scripts/ci/check_screenshot_sizes.py`; artifact `app-store-screenshots` (see docs/appstore/SCREENSHOTS.md) | 1 + 2 |
 | Open Library live smoke test (`OpenLibraryLiveTests`: one Books API request by ISBN; skipped on network errors) | Linux (`swift:6.0` container), `openlibrary-smoke` job | `OPENLIBRARY_LIVE_TEST=1 swift test --filter OpenLibraryLiveTests` | 1 |
 | Sample books (`build_samples.py --check`; parsing in ReaderCore `SampleBooksTests`) | Linux | job `samples`; `test-core` | see docs/SAMPLE_BOOKS.md |
-| iOS accessibility audit (`FolitoUITests`) | macOS runner, iPhone simulator; **not on every PR** (see below) | `accessibility.yml`, `xcodebuild test -scheme Folito -only-testing:FolitoUITests/AccessibilityAuditTests`, in six parallel shards (on PRs only those the changed files need) | 35 |
+| iOS accessibility audit (`FolitoUITests`) | macOS runner, iPhone simulator; **not on every PR** (see below) | `accessibility.yml`, `xcodebuild test -scheme Folito -only-testing:FolitoUITests/AccessibilityAuditTests`, in seven parallel shards (on PRs only those the changed files need) | 37 |
 | watchOS accessibility UI tests (`FolitoWatchUITests`: audit + label / trait / AX5 checks, reader top bar, bookmarks, highlights (`WatchHighlightsUITests`: select, save, list, jump and delete, #165; `-UITestingSeedHighlights` seeds one for the audits), the Library row after Mark as Finished / Unread (`WatchLibraryRowUITests`), pictures in the text and the picture viewer (`WatchImageViewerUITests`, `-UITestingSeedIllustratedBook`, #71), chapter jumps, reading forward and up (also with fast flings) across chapter ends and text size changes on a novel-shaped seed (`WatchRealBookUITests`, `-UITestingSeedVariedBook`: 36 chapters of 8 to 70 paragraphs; the reader's position and, in Debug builds, its restore trace are exposed by `-UITestingReaderPosition` / `-UITestingRestoreTrace`; the chapter window is unit-tested in `ChapterWindowTests`)) | macOS runner, Apple Watch simulator; **not on every PR** (see below) | `accessibility.yml`, `xcodebuild test -scheme FolitoWatch -only-testing:FolitoWatchUITests` | 18 |
 
 Readest bookmarks and highlights (#70): `ReadestNotesTests` (ReaderCore, Linux: note ids, the split at spine
@@ -40,9 +41,9 @@ CI runs in tiers, so that an ordinary PR gets its feedback from the fast tier on
 | Tier | What runs | When |
 |---|---|---|
 | Fast | `linux.yml`; `macos.yml` build + unit tests for iOS and watch | every push of a non-draft PR, every push to `main` |
-| UI | The screenshot UI suites, in the same `macos.yml` jobs after the unit tests: iPhone welcome tour, Readest library, covers, online metadata, catalogs and Library search and browse in two shards (`ios` runs ui-1 after its unit tests, the parallel leg `ios-ui-2` builds and runs ui-2); watch covers screenshots (one simulator size on PRs, smallest and largest on `main`); complication screenshots export | every push to `main`; PRs with the label **`ui`** (when the label is added and on every later push); manual runs |
+| UI | The screenshot UI suites, in the same `macos.yml` jobs after the unit tests: iPhone welcome tour, Readest library, covers, online metadata, catalogs, Library search and browse, and Google Drive in two shards (`ios` runs ui-1 after its unit tests, the parallel leg `ios-ui-2` builds and runs ui-2); watch covers screenshots (one simulator size on PRs, smallest and largest on `main`); complication screenshots export | every push to `main`; PRs with the label **`ui`** (when the label is added and on every later push); manual runs |
 | App Store screenshots | One watch size in the `watch` job; two iPhone sizes in the parallel job `app-store-iphone`, one runner per size; the job `app-store-screenshots` that checks and merges them | every push to `main`; PRs with the label **`screenshots`** (when the label is added and on every later push); manual runs. Not on other PRs, `ui` included |
-| Accessibility audit | `accessibility.yml`: iPhone audit in six parallel shards, watch accessibility UI tests; on PRs only the shards and the watch audit the changed files need (below) | nightly on `main`; PRs with the label **`accessibility`**; manual runs |
+| Accessibility audit | `accessibility.yml`: iPhone audit in seven parallel shards, watch accessibility UI tests; on PRs only the shards and the watch audit the changed files need (below) | nightly on `main`; PRs with the label **`accessibility`**; manual runs |
 
 Labels: add `ui` to a PR that changes views or layout, `accessibility` to one that may affect VoiceOver,
 contrast or text sizes, and `screenshots` to one that changes what the App Store screenshots show (or their
@@ -62,8 +63,9 @@ when the watch app can be affected (as `pick_platforms.py` decides, except that 
 `WatchApp/Tests/`, the unit tests, audit nothing). The iPhone shards run by changed file: a few screen files map to
 the shards that audit their screens (e.g. `CatalogsView.swift`, `CatalogFormViews.swift`, `CatalogStore.swift` ->
 `catalogs` + `signin`; `SettingsView.swift` -> `book` + `rest`; `TypographySettingsView.swift`, `SyncSettingsView.swift`,
-`OnboardingView.swift` -> `rest`; `LibraryBrowseFacts.swift` -> `library` + `book` + `browse`), and every other path
-that concerns the iPhone app runs all six: `LibraryView`
+`OnboardingView.swift` -> `rest`; `LibraryBrowseFacts.swift` -> `library` + `book` + `browse`; `GoogleDriveView.swift`,
+`GoogleDriveStore.swift` -> `drive`), and every other path
+that concerns the iPhone app runs all seven: `LibraryView`
 (every audit starts there), the models, `Support/`, the String Catalogs, the UI test target (the audits and
 their helpers), `Packages/`, `Shared/`, `project.yml`, `scripts/ci/`, the workflow. Shards a PR does not need are
 not in the matrix; nightly and manual runs audit everything. When a new screen file is only audited by some
@@ -89,7 +91,7 @@ cancelled run did.
 
 Build once: `accessibility.yml` builds the iPhone app once (`build-ios`, `build-for-testing`), uploads
 `DerivedData/Build/Products` (with the `.xctestrun`) as the short-lived artifact `ios-test-products`, and the
-six shards `ios (library|book|catalogs|signin|browse|rest)` run `test-without-building -xctestrun` on the Xcode version that built it.
+seven shards `ios (library|book|catalogs|signin|browse|drive|rest)` run `test-without-building -xctestrun` on the Xcode version that built it.
 
 ### Targeted runs
 
@@ -321,6 +323,32 @@ and the NCX; a combined file read from its KF8 part, and from its KF7 part when 
 KF8-only file; a PalmDOC text; refused files (encrypted MOBI and AZW3, an unknown compression, Print Replica); a
 truncated file and copies cut and byte-flipped everywhere. Every block's XPointer resolves back to it. Not covered:
 real kindlegen / Calibre output and Amazon downloads (none in the repository).
+
+## 6. Google Drive import (`GoogleDriveTests`, `GoogleDriveStoreTests`, always run, #163)
+
+No Google account or OAuth client is needed: Google is a mock transport and the browser window a stub. See
+docs/GOOGLE_DRIVE.md.
+
+- **ReaderCore, Linux** (`GoogleDriveTests`, fixtures in `Packages/ReaderCore/Tests/Fixtures/GoogleDrive`, written
+  after the response shapes documented by Google: token answers, `files.get` metadata of an EPUB, an AZW3 that
+  Drive calls `application/octet-stream`, a PDF and a Google Doc, and Drive error bodies): the build configuration
+  (client ID, reversed-client-ID scheme, unexpanded or invalid values = unconfigured); PKCE (RFC 7636 appendix B
+  vector, fresh verifiers); the authorization request (only `drive.file`, `trigger_onepick`, `allow_multiple`,
+  `prompt=consent`, `access_type=offline`, the MIME filter, no folder selection); the redirect (`code`,
+  `picked_file_ids`, state mismatch, cancel, another scheme, ids that are not Drive ids); token requests
+  (form-encoded, no client secret) and answers (refresh token kept on refresh, `invalid_grant` = signed out);
+  Drive requests and errors (404, rate limits, denied); the client (refresh before an expired token, one retry
+  after a 401, size limit before downloading, sign-out revokes and forgets even offline, nothing contacted
+  unasked); duplicate and update detection (`DriveImportLedger`).
+- **iPhone app** (`FolitoTests/GoogleDriveStoreTests`, simulator): an unconfigured build offers nothing and
+  contacts nobody; picking imports new files through the normal pipeline and keeps the tokens in the (in-memory)
+  Keychain; picking again says *already in the library*, a changed file offers *Update*, which replaces the book
+  and keeps its collections; a deleted book is imported again; *Check for Updates*; a closed browser window shows
+  no alert; sign-out removes the tokens and bookkeeping and keeps the books.
+- **UI**: `GoogleDriveUITests` (above) and the audits `testGoogleDriveAudit` / `testGoogleDriveLargestTextAudit`
+  (shard `drive`).
+- **Not covered**: a real sign-in and Picker session against Google (needs the owner's OAuth client and a Google
+  account; see "Checking by hand" in docs/GOOGLE_DRIVE.md).
 
 ## Remaining gaps
 
