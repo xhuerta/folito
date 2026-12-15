@@ -133,6 +133,7 @@ jobs:
           name: ios-accessibility-build-log
           path: build.log
           if-no-files-found: ignore
+          retention-days: 7
 
   ios:
     needs: [scope, build-ios]
@@ -257,6 +258,7 @@ jobs:
           name: ios-accessibility-xcresult-${{ matrix.shard }}
           path: ios-uitests.xcresult
           if-no-files-found: ignore
+          retention-days: 7
 
   watch:
     needs: scope
@@ -336,6 +338,7 @@ jobs:
           name: watch-accessibility-xcresult
           path: watch-uitests.xcresult
           if-no-files-found: ignore
+          retention-days: 7
 
   # Targeted run (workflow_dispatch with `only_testing`): one job that builds one scheme and runs only the given
   # tests, e.g. platform=ios only_testing=FolitoUITests/AccessibilityAuditTests/testBookDetailAudit.
@@ -373,3 +376,4 @@ jobs:
             targeted.log
             build.log
           if-no-files-found: ignore
+          retention-days: 7

@@ -282,6 +282,7 @@ jobs:
             onboarding-screenshots
             ios-ui-tests.log
           if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload Readest library screenshots
         if: always() && env.UI_TIER == 'true' && contains(steps.ui.outputs.artifacts, 'readest-library-screenshots ')
@@ -292,6 +293,7 @@ jobs:
             readest-library-screenshots
             ios-ui-tests.log
           if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload covers screenshots (iPhone)
         if: always() && env.UI_TIER == 'true' && contains(steps.ui.outputs.artifacts, 'covers-iphone ')
@@ -302,6 +304,7 @@ jobs:
             covers-iphone
             ios-ui-tests.log
           if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload online metadata screenshots
         if: always() && env.UI_TIER == 'true' && contains(steps.ui.outputs.artifacts, 'online-metadata-screenshots ')
@@ -312,6 +315,7 @@ jobs:
             online-metadata-screenshots
             ios-ui-tests.log
           if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload catalogs screenshots
         if: always() && env.UI_TIER == 'true' && contains(steps.ui.outputs.artifacts, 'catalogs-screenshots ')
@@ -322,6 +326,7 @@ jobs:
             catalogs-screenshots
             ios-ui-tests.log
           if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload library browse screenshots
         if: always() && env.UI_TIER == 'true' && contains(steps.ui.outputs.artifacts, 'library-browse-screenshots ')
@@ -332,6 +337,7 @@ jobs:
             library-browse-screenshots
             ios-ui-tests.log
           if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload Google Drive screenshots
         if: always() && env.UI_TIER == 'true' && contains(steps.ui.outputs.artifacts, 'google-drive-screenshots ')
@@ -342,6 +348,7 @@ jobs:
             google-drive-screenshots
             ios-ui-tests.log
           if-no-files-found: ignore
+          retention-days: 7
 
       # Watch Library with Settings > Show Covers on and off, at the default and the largest accessibility text size
       # (WatchApp/UITests/WatchCoversScreenshotTests.swift). UI tier: on main on the smallest and the largest watch
@@ -389,6 +396,7 @@ jobs:
             covers-watch
             covers-watch.log
           if-no-files-found: ignore
+          retention-days: 7
 
       # App Store screenshots (docs/appstore/SCREENSHOTS.md): the reader, the word lookup and the Library
       # (WatchAppStoreScreenshotTests), always on one watch simulator of an accepted size, whatever simulator the
@@ -411,6 +419,7 @@ jobs:
           name: app-store-screenshots-watch
           path: app-store-screenshots
           if-no-files-found: ignore
+          retention-days: 7
 
       # The log, the result bundle (failure screenshots, accessibility tree, screen recording) and, after a hang,
       # the simulator screen, of a failed App Store screenshot run.
@@ -462,6 +471,7 @@ jobs:
           name: complication-screenshots
           path: complication-screenshots
           if-no-files-found: ignore
+          retention-days: 7
 
       - name: Test summary
         if: always() && !matrix.ui_only
@@ -478,6 +488,7 @@ jobs:
             ${{ matrix.platform }}-tests.xcresult
             build.log
           if-no-files-found: ignore
+          retention-days: 7
 
       # The catalogs are hand-checked on Linux by scripts/check_strings.py; here they are compared with the keys
       # the Swift compiler actually extracted while building both apps (SWIFT_EMIT_LOC_STRINGS). The iOS job
@@ -504,6 +515,7 @@ jobs:
           path: |
             iOSApp/Resources/*.xcstrings
             WatchApp/Resources/*.xcstrings
+          retention-days: 7
 
   # The iPhone App Store screenshots (docs/appstore/SCREENSHOTS.md), AppStoreScreenshotTests once per
   # iPhone display size App Store Connect needs, each on a simulator of an accepted size with the status bar
@@ -592,6 +604,7 @@ jobs:
           name: app-store-screenshots-${{ matrix.class }}
           path: app-store-screenshots
           if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload App Store screenshot diagnostics (iPhone)
         if: failure()
@@ -643,6 +656,7 @@ jobs:
           name: app-store-screenshots
           path: app-store-screenshots
           if-no-files-found: ignore
+          retention-days: 7
 
   # Targeted run (workflow_dispatch with `only_testing`): one job that builds one scheme and runs only the given
   # tests, e.g. platform=ios only_testing=FolitoUITests/CoversUITests/testLibraryWithCovers. See docs/TESTING.md.
@@ -687,3 +701,4 @@ jobs:
             targeted.log
             build.log
           if-no-files-found: ignore
+          retention-days: 7
