@@ -118,6 +118,7 @@ jobs:
           name: appstore-ios-build-log
           path: build.log
           if-no-files-found: ignore
+          retention-days: 7
 
   # Builds the watch app, its UI tests and its unit tests (the complication snapshots) once.
   build-watch:
@@ -159,6 +160,7 @@ jobs:
           name: appstore-watch-build-log
           path: build.log
           if-no-files-found: ignore
+          retention-days: 7
 
   # One runner per language and device class, at most four at a time (the account's macOS concurrency).
   capture:
@@ -332,6 +334,7 @@ jobs:
           name: app-store-screenshots-${{ matrix.lang }}
           path: app-store-screenshots
           if-no-files-found: error
+          retention-days: 7
 
   # The website's hero images of every language of the run, as `watch-reader-hero` (<lang>.png, 422 x 514):
   # docs/appstore/SCREENSHOTS.md, "The website's watch image".
@@ -377,6 +380,7 @@ jobs:
           name: watch-reader-hero
           path: watch-reader-hero
           if-no-files-found: warn
+          retention-days: 30
 
   check:
     needs: [plan, app-store-screenshots]
@@ -411,3 +415,4 @@ jobs:
           name: app-store-screenshots-all
           path: app-store-screenshots
           if-no-files-found: ignore
+          retention-days: 30
