@@ -61,7 +61,7 @@ final class WatchTextSizeUITests: XCTestCase {
         let sizeBefore = stepper.value as? String
         // The + button at the stepper's trailing end (the − and + are hidden from VoiceOver; the stepper is one
         // adjustable element).
-        WatchUI.tapStepperButton(stepper, increment: true)
+        WatchUI.tapStepperButton(stepper, increment: true, in: app)
         let changed = NSPredicate { _, _ in (stepper.value as? String) != sizeBefore }
         guard XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: changed, object: nil)], timeout: 5) == .completed else {
             return WatchUI.fail("\(step): the text size did not change (\(sizeBefore ?? "?"))", in: app, file: file, line: line)
