@@ -46,14 +46,27 @@ enum WatchUI {
     /// reported at x 17 to 49 while the tap went to x 14.6, outside its circular hit shape. Two taps in a row
     /// changed the size, the third did nothing ("mid-chapter text size 15 → 12: the text size did not change from
     /// 13 points", PR job 150647173822). The buttons are hidden from VoiceOver but are in the UI test tree (`minus`,
-    /// `plus`); the fixed fraction is kept only as a fallback if they are not.
-    static func tapStepperButton(_ stepper: XCUIElement, increment: Bool) {
+    /// `plus`).
+    ///
+    /// Being hidden from VoiceOver, they also come and go from that tree: XCTest found the button, waited for idle,
+    /// and could no longer find it when it synthesized the tap ("Failed to get matching snapshot", nightly audits of
+    /// 2026-12-19 to 2026-12-23). So the button is looked up once, and the tap goes to that point through the app,
+    /// which always resolves. If the button is not in the tree, the point is taken from the stepper: 0.15 of its
+    /// width is inside the round button both at full size and scaled down (0.08 was not).
+    static func tapStepperButton(_ stepper: XCUIElement, increment: Bool, in app: XCUIApplication) {
         let button = stepper.descendants(matching: .button).matching(identifier: increment ? "plus" : "minus").firstMatch
-        if button.exists, !button.frame.isEmpty {
-            button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let point: CGPoint
+        // `snapshot()` throws when the element is gone; `frame` would fail the test.
+        if let frame = try? button.snapshot().frame, !frame.isEmpty {
+            point = CGPoint(x: frame.midX, y: frame.midY)
         } else {
-            stepper.coordinate(withNormalizedOffset: CGVector(dx: increment ? 0.92 : 0.08, dy: 0.5)).tap()
+            let frame = stepper.frame
+            point = CGPoint(x: frame.minX + frame.width * (increment ? 0.85 : 0.15), y: frame.midY)
         }
+        let origin = app.frame.origin
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: point.x - origin.x, dy: point.y - origin.y))
+            .tap()
     }
 
     /// Library -> Settings.
